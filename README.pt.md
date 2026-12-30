@@ -111,6 +111,10 @@ No ícone ao lado do relógio, clique com o botão direito em **Enviar diagnóst
 
 O mesmo menu e a janela de funções mostram se a placa de vídeo está em uso.
 
+**Respostas lentas?** O Pangloss mede o modelo no fim da instalação e guarda o jeito mais rápido de rodá-lo no seu computador. Depois de atualizar o driver da placa, ligar o notebook na tomada ou fechar o que ocupava a placa, escolha **Otimizar de novo** no mesmo menu. Leva alguns minutos, e a conversa fica fora do ar enquanto isso.
+
+**Qual é a velocidade?** Escolha **Ver desempenho** no mesmo menu para ver os tokens por segundo e as peças do seu computador, medir de novo e copiar a imagem para publicar.
+
 ## Contato
 
 Feito por Ruben Trancoso. Para falar sobre instalar IA na sua empresa, [me encontre no LinkedIn](https://www.linkedin.com/in/rubentrancoso/).

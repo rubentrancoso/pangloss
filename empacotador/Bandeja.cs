@@ -62,7 +62,7 @@ sealed class Bandeja : ApplicationContext {
     readonly string lingua;
     readonly NotifyIcon icone;
     readonly Icon verde, amarelo, vermelho, cinza;
-    readonly ToolStripMenuItem estado, placa, conversa, funcoes, novidade, chave, inicio, sair;
+    readonly ToolStripMenuItem estado, placa, conversa, funcoes, novidade, otimizar, chave, inicio, sair;
     readonly System.Windows.Forms.Timer relogio, procura;
     readonly Version versao;
     Novidade nova;
@@ -92,7 +92,9 @@ sealed class Bandeja : ApplicationContext {
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(conversa = new ToolStripMenuItem(T("painel.abrir"), null, delegate { Abrir(); }) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add(funcoes = new ToolStripMenuItem(T("bandeja.funcoes"), null, async delegate { await Script("painel.ps1"); }));
-        menu.Items.Add(new ToolStripMenuItem(T("bandeja.diagnostico"), null, async delegate { await Script("diagnostico.ps1"); }));
+        menu.Items.Add(new ToolStripMenuItem(T("bandeja.desempenho"), null, async delegate { await Script("desempenho.ps1"); }));
+        menu.Items.Add(new ToolStripMenuItem(T("bandeja.diagnostico"), null, async delegate { await Script("diagnostico.ps1"); }) { ToolTipText = T("bandeja.diagnostico_quando") });
+        menu.Items.Add(otimizar = new ToolStripMenuItem(T("bandeja.otimizar"), null, delegate { Otimizar(); }));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(chave = new ToolStripMenuItem(T("botao.ligar"), null, delegate { Alternar(); }));
         menu.Items.Add(inicio = new ToolStripMenuItem(T("bandeja.inicio"), null, delegate { MudarInicio(); }));
@@ -102,7 +104,7 @@ sealed class Bandeja : ApplicationContext {
             chave.Text = T(Ligada() == null ? "botao.ligar" : "botao.desligar");
             inicio.Checked = !File.Exists(SemInicio);
             OlharPlaca();
-            conversa.Enabled = novidade.Enabled = chave.Enabled = sair.Enabled = !agindo;
+            conversa.Enabled = novidade.Enabled = chave.Enabled = otimizar.Enabled = sair.Enabled = !agindo;
         };
         icone = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
         icone.DoubleClick += delegate { Abrir(); };
@@ -284,7 +286,7 @@ sealed class Bandeja : ApplicationContext {
     // A linha do menu que diz se a placa de vídeo está em uso. Só é conferida quando o menu abre.
     async void OlharPlaca() {
         if (Ligada() == null) { placa.Visible = false; return; }
-        var r = await Servicos("placa");
+        var r = await Servicos("placa curta");
         placa.Text = r.Saida.Trim();
         placa.Visible = r.Codigo == 0 && placa.Text.Length > 0;
     }
@@ -292,6 +294,20 @@ sealed class Bandeja : ApplicationContext {
     async void Alternar() {
         bool ligar = Ligada() == null;
         await Agir(() => Servicos(ligar ? "iniciar" : "parar"), "bandeja.trabalhando");
+    }
+
+    // Mede tudo outra vez: depois de trocar o driver ou a placa, de ligar na tomada ou de fechar o que ocupava a placa.
+    async void Otimizar() {
+        if (agindo || !Perguntar(T("bandeja.otimizar_confirmar"))) return;
+        string medido = "";
+        if (!await Agir(async () => { var r = await Servicos("otimizar"); medido = r.Saida.Trim(); return r; }, "painel.otimizando")) return;
+        using (var frente = new Form { TopMost = true })
+            MessageBox.Show(frente, medido, T("produto"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    bool Perguntar(string texto) {
+        using (var frente = new Form { TopMost = true })   // sem isto a pergunta pode abrir atrás das outras janelas
+            return MessageBox.Show(frente, texto, T("produto"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK;
     }
 
     async void DesligarESair() {
@@ -344,8 +360,7 @@ sealed class Bandeja : ApplicationContext {
         var n = nova;
         if (n == null || agindo) return;
         balaoDaNova = false;
-        using (var frente = new Form { TopMost = true })   // sem isto a pergunta pode abrir atrás das outras janelas
-            if (MessageBox.Show(frente, string.Format(T("bandeja.confirmar"), n.Versao), T("produto"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+        if (!Perguntar(string.Format(T("bandeja.confirmar"), n.Versao))) return;
         await Agir(() => Task.Run(() => Baixar(n)), "bandeja.baixando");
     }
 

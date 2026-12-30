@@ -4,6 +4,17 @@
 
 ## English
 
+### 0.2.0
+
+- **Optimized for your computer.** At the end of the installation Pangloss recognizes the graphics card, its free memory and the processor, tries several ways of running the model and keeps the fastest one it measured. If there is room left on the card, conversations can also be longer. It takes a few minutes.
+- **Updates optimize too.** If your copy was never optimized, this version does it during the update. If it already was and nothing changed, it is skipped. A different graphics card or model is measured again. Chats, features and files stay as they are.
+- **Optimize again.** A new item in the menu of the icon next to the clock, for after you update the driver, plug in the laptop or close whatever was using the card.
+- **Result on screen.** The installer and the features window show the measured speed and where the model runs. They also say what is holding the computer back: an outdated driver, battery power, heat, a card busy with other programs or a model too large for this computer. Pangloss never changes the driver or Windows by itself.
+- **Narrower menu.** The line about the graphics card in the menu next to the clock is now short.
+- **Clearer diagnostics.** The window now says when to run it: at any time, without interrupting an answer. It also carries the results of the optimization.
+- **Waiting explained.** The first start takes longer because it sets up the chat database, and after a few idle minutes the model leaves the memory, so the next answer takes longer to start. The installer, the features window, the menu and the model description in the chat now say so.
+- **Show performance.** A new item in the menu next to the clock opens a clean window with tokens per second, model, graphics card, processor and memory. You can measure on the spot and copy the image to share it. It does not include your name, the computer's name or your folders.
+
 ### 0.1.1
 
 - **Modes in the model list.** If the model can think before it answers, you choose between **Fast** and **Thinking**. Models with adjustable thinking also get **Normal**. It is always the same model, with nothing extra to download.
@@ -19,6 +30,17 @@
 
 ## Português
 
+### 0.2.0
+
+- **Otimizado para o seu computador.** No fim da instalação, o Pangloss reconhece a placa de vídeo, a memória livre dela e o processador, experimenta vários modos de rodar o modelo e guarda o mais rápido que mediu. Se sobrar espaço na placa, as conversas também podem ficar mais longas. Leva alguns minutos.
+- **A atualização também otimiza.** Se a sua instalação nunca foi otimizada, esta versão faz isso durante a atualização. Se já foi e nada mudou, ela pula essa parte. Se a placa ou o modelo mudou, mede de novo. Conversas, funções e arquivos ficam como estão.
+- **Otimizar de novo.** Item novo no menu do ícone ao lado do relógio, para usar depois de atualizar o driver, ligar o notebook na tomada ou fechar o que ocupava a placa.
+- **Resultado na tela.** O instalador e a janela de funções mostram a velocidade medida e onde o modelo está rodando. Dizem também o que está segurando o computador: driver antigo, bateria, calor, placa ocupada por outros programas ou modelo grande demais. O Pangloss nunca mexe no driver nem no Windows por conta própria.
+- **Menu mais estreito.** A linha da placa de vídeo no menu ao lado do relógio agora é curta.
+- **Diagnóstico mais claro.** A janela agora diz quando usar: a qualquer momento, sem interromper uma resposta. Ele também leva os resultados da otimização.
+- **Espera explicada.** A primeira subida demora mais porque prepara o banco das conversas e, depois de uns minutos parado, o modelo sai da memória e a resposta seguinte demora mais para começar. O instalador, a janela de funções, o menu e a descrição do modelo na conversa agora avisam.
+- **Ver desempenho.** Um item novo no menu ao lado do relógio abre uma janela limpa com tokens por segundo, modelo, placa de vídeo, processador e memória. Dá para medir na hora e copiar a imagem para publicar. Ela não leva seu nome, o nome do computador nem suas pastas.
+
 ### 0.1.1
 
 - **Modos na lista de modelos.** Se o modelo sabe pensar antes de responder, você escolhe entre **Rápido** e **Pensado**. Os modelos que permitem regular o quanto pensam ganham também o **Normal**. É sempre o mesmo modelo, sem baixar nada a mais.
@@ -33,6 +55,17 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.2.0
+
+- **Für Ihren Computer optimiert.** Am Ende der Installation erkennt Pangloss die Grafikkarte, ihren freien Speicher und den Prozessor, probiert mehrere Arten aus, das Modell auszuführen, und behält die schnellste gemessene. Bleibt Platz auf der Karte, können auch die Gespräche länger werden. Das dauert einige Minuten.
+- **Auch Updates optimieren.** Wurde Ihre Installation noch nie optimiert, holt diese Version das beim Update nach. Ist es schon geschehen und hat sich nichts geändert, wird der Schritt übersprungen. Bei einer anderen Grafikkarte oder einem anderen Modell wird neu gemessen. Gespräche, Funktionen und Dateien bleiben, wie sie sind.
+- **Erneut optimieren.** Ein neuer Punkt im Menü des Symbols neben der Uhr, zum Beispiel nach einem Treiber-Update, nach dem Anschließen des Netzteils oder nach dem Schließen von Programmen, die die Karte belegt haben.
+- **Ergebnis auf dem Bildschirm.** Das Installationsprogramm und das Funktionsfenster zeigen die gemessene Geschwindigkeit und wo das Modell läuft. Sie nennen auch, was den Computer bremst: ein alter Treiber, Akkubetrieb, Hitze, eine von anderen Programmen belegte Karte oder ein zu großes Modell. Pangloss ändert weder den Treiber noch Windows von sich aus.
+- **Schmaleres Menü.** Die Zeile zur Grafikkarte im Menü neben der Uhr ist jetzt kurz.
+- **Klarere Diagnose.** Das Fenster sagt jetzt, wann sie sinnvoll ist: jederzeit, ohne eine Antwort zu unterbrechen. Sie enthält auch die Ergebnisse der Optimierung.
+- **Wartezeiten erklärt.** Der erste Start dauert länger, weil die Chat-Datenbank angelegt wird. Nach einigen Minuten Pause verlässt das Modell den Speicher, und die nächste Antwort beginnt später. Das Installationsprogramm, das Fenster mit den Funktionen, das Menü und die Modellbeschreibung im Chat weisen jetzt darauf hin.
+- **Leistung anzeigen.** Ein neuer Eintrag im Menü neben der Uhr öffnet ein übersichtliches Fenster mit Tokens pro Sekunde, Modell, Grafikkarte, Prozessor und Arbeitsspeicher. Sie können sofort messen und das Bild zum Teilen kopieren. Es enthält weder Ihren Namen noch den Namen des Computers oder Ihre Ordner.
 
 ### 0.1.1
 

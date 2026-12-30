@@ -3,6 +3,7 @@
 Uso: servicos.py iniciar | parar | estado | placa | diagnostico | configurar <arquivo.json>
      servicos.py vigiar   (religa o que caiu; quem chama é o ícone perto do relógio)
      servicos.py baixar-modelo <arquivo de progresso> [modelo]
+     servicos.py otimizar [modelo] [--se-precisar]   (mede e guarda o modo mais rápido neste computador)
 Tudo escuta apenas em 127.0.0.1 e grava apenas dentro da pasta da instalação.
 Só encerra processos que ele mesmo iniciou, confirmados por número e hora de criação.
 """
@@ -16,6 +17,7 @@ CONFIG, ESTADO, REGISTRO = DADOS / 'config.json', DADOS / 'processos.json', RAIZ
 # Existe enquanto o usuário quer a IA ligada: diz ao ícone perto do relógio o que conferir e religar.
 LIGADO = DADOS / 'ligado.json'
 sys.path.insert(0, str(APP))
+import otimizar  # noqa: E402
 import perfil  # noqa: E402
 from textos import LINGUAS, idioma, t  # noqa: E402
 
@@ -148,7 +150,7 @@ def ambiente(fechado):
     temp.mkdir(parents=True, exist_ok=True)
     # Variáveis destes programas que já existam no Windows do usuário não podem mudar a nossa instalação.
     prefixos = ('OLLAMA_', 'WEBUI_', 'HF_', 'PYTHON', 'WINDOWS_MCP', 'PLAYWRIGHT_', 'NODE_', 'UV_', 'RAG_', 'OPENAI_',
-                'DEFAULT_', 'ENABLE_', 'TRANSFORMERS_', 'TOOL_', 'DATABASE_', 'VIRTUAL_ENV')
+                'DEFAULT_', 'ENABLE_', 'TRANSFORMERS_', 'TOOL_', 'DATABASE_', 'VIRTUAL_ENV', 'LLAMA_', 'GGML_', 'CUDA_VISIBLE_', 'CUDA_DEVICE_')
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(prefixos)}
     env.update(TEMP=str(temp), TMP=str(temp), PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1', NO_PROXY='127.0.0.1,localhost')
     if fechado:
@@ -191,7 +193,7 @@ def ambiente_webui(c):
         # Mudou a escolha de funções: a página que estiver aberta percebe e se recarrega sozinha.
         DEPLOYMENT_ID=hashlib.sha256(json.dumps([f, c['modelo']], sort_keys=True).encode()).hexdigest()[:12],
         ENABLE_WEB_SEARCH=str(f['busca']), WEB_SEARCH_ENGINE='duckduckgo', WEB_SEARCH_RESULT_COUNT='3',
-        ENABLE_CONTEXT_COMPACTION='True', CONTEXT_COMPACTION_TOKEN_THRESHOLD=str(int(c['contexto'] * .7)),
+        ENABLE_CONTEXT_COMPACTION='True', CONTEXT_COMPACTION_TOKEN_THRESHOLD=str(int(otimizar.em_vigor(c)['contexto'] * .7)),
         ENABLE_TOOL_PERMISSIONS='True', ENABLE_TOOL_PERMISSIONS_AUTO='True', TOOL_PERMISSIONS_AUTO_ENGINE='decisions',
         TOOL_PERMISSIONS_AUTO_DECISIONS_API_BASE_URL=f'http://127.0.0.1:{p["autorizador"]}',
         TOOL_PERMISSIONS_AUTO_DECISIONS_API_KEY='local', TOOL_PERMISSIONS_AUTO_DECISIONS_MODEL='regra-fixa',
@@ -202,15 +204,16 @@ def ambiente_webui(c):
     return env
 
 
-def comando(nome, c):
+def comando(nome, c, folga=None):
     p = c['portas']
     porta = str(p[nome])
     py_webui = PROG / 'webui' / 'Scripts' / 'python.exe'
     if nome == 'ollama':
-        env = ambiente(True)
+        env, vale = ambiente(True), otimizar.em_vigor(c)
         env.update(OLLAMA_HOST='127.0.0.1:' + porta, OLLAMA_MODELS=str(RAIZ / 'modelos'), OLLAMA_NUM_PARALLEL='1',
-                   OLLAMA_CONTEXT_LENGTH=str(c['contexto']), OLLAMA_FLASH_ATTENTION='1', OLLAMA_KV_CACHE_TYPE='q8_0',
+                   OLLAMA_CONTEXT_LENGTH=str(vale['contexto']), OLLAMA_FLASH_ATTENTION='1', OLLAMA_KV_CACHE_TYPE='q8_0',
                    OLLAMA_MAX_LOADED_MODELS='1', OLLAMA_NO_CLOUD='1')
+        env.update(otimizar.variaveis(vale, folga))
         return [PROG / 'ollama' / 'ollama.exe', 'serve'], env
     if nome == 'webui':
         return [PROG / 'webui' / 'Scripts' / 'open-webui.exe', 'serve', '--host', '127.0.0.1', '--port', porta], ambiente_webui(c)
@@ -240,15 +243,31 @@ def vivo(info):
     return bool(info) and nascimento(info['pid']) == info['criado']
 
 
+def ajustes(nome, c):
+    """O que obriga a reiniciar: ligado com outra otimização, o motor precisa dela; e a conversa, do contexto dela."""
+    vale = otimizar.em_vigor(c)
+    return vale if nome == 'ollama' else vale['contexto'] if nome == 'webui' else None
+
+
 def iniciar_um(nome, c, estado):
     porta = c['portas'][nome]
-    if vivo(estado.get(nome)) and responde(nome, porta):
+    if vivo(estado.get(nome)) and responde(nome, porta) and estado[nome].get('ajustes') == ajustes(nome, c):
         return
+    subir(nome, c, estado)
+    if nome == 'ollama' and otimizar.em_vigor(c).get('folga') == 'medida':
+        # Os outros programas ocupam a placa de um jeito a cada dia: confere, e refaz a conta se for preciso.
+        folga = otimizar.folga(sys.modules[__name__])
+        if folga > otimizar.SOBRA + 300:
+            subir(nome, c, estado, folga)
+
+
+def subir(nome, c, estado, folga=None):
+    porta = c['portas'][nome]
     if vivo(estado.get(nome)):
         parar_um(nome, estado)
     if not porta_livre(porta):
         raise Falha(t('servico.porta_em_uso', porta))
-    args, env = comando(nome, c)
+    args, env = comando(nome, c, folga)
     if not Path(args[0]).is_file():
         raise Falha(t('servico.falta', t('peca.' + nome)))
     REGISTRO.mkdir(exist_ok=True)
@@ -258,7 +277,7 @@ def iniciar_um(nome, c, estado):
     with open(REGISTRO / (nome + '.log'), 'wb') as log:
         proc = subprocess.Popen([str(a) for a in args], cwd=str(CASA), env=env, stdin=subprocess.DEVNULL, stdout=log,
                                 stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=si)
-    estado[nome] = {'pid': proc.pid, 'criado': nascimento(proc.pid)}
+    estado[nome] = {'pid': proc.pid, 'criado': nascimento(proc.pid), 'ajustes': ajustes(nome, c)}
     gravar(ESTADO, estado)
     fim = time.monotonic() + (420 if nome == 'webui' else 90)
     while time.monotonic() < fim:
@@ -368,7 +387,7 @@ def cadastrar_modelos(c):
         # modelo, então trocar de modo não baixa nem carrega nada de novo.
         return (m if padrao else f'{m}-{modo}', DONO, None if padrao else m, nome,
                 json.dumps(params if padrao else {**params, 'think': valor}),
-                json.dumps({**meta, 'description': sobre, 'capabilities': recursos}), agora, agora)
+                json.dumps({**meta, 'description': f'{sobre}. {t("modelo.repouso")}', 'capabilities': recursos}), agora, agora)
 
     def linhas(m):
         raciocinio = None
@@ -414,18 +433,64 @@ def carregado(c):
     return None
 
 
-def frase_placa(c):
-    """Uma linha para a tela: a placa de vídeo está em uso? Vazio com o programa desligado."""
+def gerar(c, corpo, espera):
+    return pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/generate', corpo, espera)
+
+
+def limite_modelo(c):
+    """O maior contexto que o modelo aceita."""
+    with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/show', {'model': c['modelo']}, 30) as r:
+        return max([v for k, v in json.load(r).get('model_info', {}).items() if k.endswith('.context_length')] or [0])
+
+
+def ignorou_integrada():
+    """O motor achou uma placa integrada e não a usou, que é o padrão dele."""
+    with contextlib.suppress(OSError):
+        return 'dropping integrated GPU' in (REGISTRO / 'ollama.log').read_text('utf-8', 'replace')
+
+
+def versao_motor():
+    return ler(APP / 'versoes.json', {}).get('baixar', {}).get('ollama', {}).get('versao')
+
+
+def otimizar_tudo(c, estado, modelo, se_precisar):
+    """Acha o modo mais rápido para o modelo e guarda. A conversa só volta com o que já funcionou; se nada der certo, fica como estava."""
+    alvo = {**c, 'modelo': modelo}
+    if se_precisar and not otimizar.precisa(alvo, versao_motor()):
+        return
+    try:
+        c.setdefault('otimizado', {})[modelo] = otimizar.rodar(sys.modules[__name__], alvo, estado)
+        gravar(CONFIG, c)
+    except Exception as e:
+        if not se_precisar:
+            raise
+        anotar(f'otimizar: {type(e).__name__} {e}')   # é um passo da instalação ou da troca de modelo: não pode impedir o resto
+    finally:
+        # Desligado na hora, fica desligado: ele só subiu para medir.
+        if LIGADO.exists():
+            iniciar(config(), estado)
+        else:
+            parar_um('ollama', estado)
+
+
+def frase_placa(c, curta=False):
+    """Uma linha para a tela: a placa de vídeo está em uso? Vazio com o programa desligado. A curta, sem o nome dela, é a do menu."""
     try:
         atual = carregado(c)
     except (OSError, ValueError, KeyError):
         return ''
-    nomes = ' + '.join(dict.fromkeys(p['nome'] for p in placas()))
-    if not atual:
-        return t('placa.pronta', nomes) if nomes else t('placa.nenhuma')
-    if atual[1] < 1:
-        return t('placa.sem_uso') if nomes else t('placa.nenhuma')
-    return t('placa.inteira', nomes) if atual[1] >= 99 else t('placa.parte', nomes, atual[1])
+    nomes, vale = ' + '.join(dict.fromkeys(p['nome'] for p in placas())), otimizar.em_vigor(c)
+    if vale.get('modo') == 'processador':
+        qual = 'sem_uso'   # escolha da medição: neste computador o processador sozinho foi mais rápido
+    elif not nomes:
+        qual = 'nenhuma'
+    elif not atual:
+        qual = 'pronta'
+    elif vale.get('folga') == 'tudo':
+        qual = 'contas'
+    else:
+        qual = 'sem_uso' if atual[1] < 1 else 'inteira' if atual[1] >= 99 else 'parte'
+    return t(('placa.curta.' if curta else 'placa.') + qual, *([atual[1] if atual else 0] if curta else [nomes, atual[1] if atual else 0]))
 
 
 def limpar(texto, c):
@@ -473,15 +538,29 @@ def diagnostico():
         + f', {disco.free // 2**30} GB free',
         'Parts: ' + ', '.join(n + (' ok' if de_pe[n] else ' DOWN') for n in precisa),
         'Features: ' + (', '.join(f for f in FUNCOES if c['funcoes'][f]) or 'none'),
-        f'Model: {c["modelo"]}, context {c["contexto"]}',
+        f'Model: {c["modelo"]}, context {otimizar.em_vigor(c)["contexto"]}',
         'Engine sees: ' + ('; '.join(f'{p["nome"]} ({p["tipo"]}, {p["total"]}, {p["livre"]} free)' for p in placas()) or 'no graphics card')]
+    o = c.get('otimizado', {}).get(c['modelo'])
+    if o:
+        linhas.append(f'Optimized: {o["em"]}, {o["levou"]} s, ' + ('' if otimizar.feito(c) else 'NO LONGER VALID, ')
+                      + f'{json.dumps(o["ajustes"])}, context {o["contexto"]}, {o["antes"]} -> {o["resposta"]} tokens/s')
+        linhas.append('Tried (answer/reading tokens/s, share on card): ' + '; '.join(o['provas']))
+    else:
+        linhas.append('Optimized: never')
+    na_bateria, economia = otimizar.energia()
+    total, livre = otimizar.memoria()
+    linhas.append(f'Power: {"battery" if na_bateria else "plugged in"}{", battery saver" if economia else ""}. '
+                  f'Memory: {total:.0f} GB, {livre:.1f} free. Cores: {"/".join(map(str, otimizar.nucleos()))}')
     if de_pe['ollama']:
         try:
             antes = carregado(c)
-            pedido = {'model': antes[0] if antes else c['modelo'], 'prompt': 'Count from 1 to 40.', 'stream': False, 'options': {'num_predict': 32}}
-            with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/generate', pedido, 150) as r:
-                m = json.load(r)
-            linhas.append(f'Speed: {m["eval_count"] / max(1, m["eval_duration"]) * 1e9:.1f} tokens/s, loaded in {m.get("load_duration", 0) / 1e9:.1f} s')
+            m = otimizar.medir(lambda corpo, espera: gerar(c, corpo, espera), antes[0] if antes else c['modelo'], prazo=150)
+            linhas.append(f'Speed: {m["resposta"]:.1f} tokens/s, reads {m["leitura"]:.0f} tokens/s, loaded in {m["carga"]:.1f} s'
+                          + (f'. Waited {m["espera"]:.0f} s for another answer to finish' if m['espera'] > 2 else ''))
+            if m['placa']:
+                linhas.append('Card during the test: ' + ', '.join(f'{k} {v:.0f}' for k, v in m['placa'].items() if v is not None))
+        except TimeoutError as e:
+            linhas.append(f'Speed test failed: {e}. The engine was busy with another answer or is stuck')
         except (OSError, ValueError, KeyError) as e:
             corpo = e.read().decode('utf-8', 'replace') if isinstance(e, urllib.error.HTTPError) else ''
             linhas.append(f'Speed test failed: {type(e).__name__} {e} {corpo}'[:300])
@@ -507,6 +586,28 @@ def diagnostico():
         bloco(n, [re.match(so_tipo, x)[0] for a in (n + '-caiu.log', n + '.log') for x in final(a, 2, so_tipo)])
     bloco('installation', final('instalacao.log', 8))
     return limpar('\n'.join(linhas), c)
+
+
+def desempenho(medir):
+    """Os números da janela de desempenho: os da última otimização ou, com `medir`, os de agora."""
+    c = config()
+    vale, o = otimizar.em_vigor(c), otimizar.feito(c)
+    ficha = next((f for f in ler(APP / 'modelos.json', []) if f['id'] == c['modelo']), {})
+    d = {'modelo': ficha.get('nome', c['modelo']), 'contexto': vale['contexto'], 'ligada': responde('ollama', c['portas']['ollama'])}
+    if medir:
+        if not d['ligada']:
+            raise Falha(t('desemp.desligado'))
+        try:
+            m = otimizar.medir(lambda corpo, espera: gerar(c, corpo, espera), c['modelo'], prazo=150)
+            agora = carregado(c)
+        except (OSError, ValueError, KeyError) as e:
+            anotar(f'desempenho: {type(e).__name__} {e}')
+            raise Falha(t('desemp.falhou'))
+        o = {**m, 'parte': agora[1] if agora else 0, 'viu': bool(placas()), 'em': time.strftime('%Y-%m-%d %H:%M')}
+    if o:
+        d.update(resposta=otimizar.numero(o['resposta']), leitura=otimizar.numero(o['leitura']), em=o['em'],
+                 onde=otimizar.onde(o['parte'], vale.get('modo'), o['viu']))
+    return d
 
 
 def parar(estado):
@@ -631,13 +732,16 @@ def main(args):
         c, estado = config(), ler(ESTADO, {})
         print(json.dumps({'config': c, 'necessarios': sorted(necessarios(c)),
                           'servicos': {n: vivo(estado.get(n)) and responde(n, c['portas'][n]) for n in ORDEM},
-                          'placa': frase_placa(c)}))
+                          'placa': frase_placa(c), 'velocidade': otimizar.frase(c)}))
         return 0
     if acao == 'placa':
-        print(frase_placa(config()))
+        print(frase_placa(config(), 'curta' in args))
         return 0
     if acao == 'diagnostico':
         print(diagnostico())
+        return 0
+    if acao == 'desempenho':
+        print(json.dumps(desempenho('medir' in args)))
         return 0
     if acao == 'vigiar':
         return vigiar()
@@ -652,6 +756,11 @@ def main(args):
         elif acao == 'baixar-modelo':
             c = config()
             baixar_modelo(c, estado, Path(args[1]), args[2] if len(args) > 2 else c['modelo'])
+        elif acao == 'otimizar':
+            c = config()
+            modelo = next((a for a in args[1:] if not a.startswith('--')), c['modelo'])
+            otimizar_tudo(c, estado, modelo, '--se-precisar' in args)
+            print(otimizar.frase({**c, 'modelo': modelo}))
         else:
             raise Falha(t('servico.opcao', acao))
     return 0

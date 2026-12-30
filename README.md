@@ -111,6 +111,10 @@ Right-click the icon next to the clock and choose **Send diagnostics**. Pangloss
 
 The same menu and the features window show whether the graphics card is in use.
 
+**Slow answers?** Pangloss measures the model at the end of the installation and keeps the fastest way of running it on your computer. After you update the graphics driver, plug in the laptop or close whatever was using the card, choose **Optimize again** in the same menu. It takes a few minutes, and the chat is unavailable meanwhile.
+
+**How fast is it?** Choose **Show performance** in the same menu to see tokens per second and the parts of your computer, measure again and copy the image to share it.
+
 ## Contact
 
 Made by Ruben Trancoso. To talk about installing AI in your company, [find me on LinkedIn](https://www.linkedin.com/in/rubentrancoso/).

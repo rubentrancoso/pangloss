@@ -23,18 +23,19 @@ $cache = Join-Path $Raiz 'cache'
 $antes = Join-Path "$Raiz\" 'antes'   # a versão anterior, guardada até a nova funcionar
 $marcaAntes = Join-Path $antes 'em-andamento'
 $script:trocando = $false
-$Etapas = 9
+$Etapas = 10
 $script:etapa = 0
 $script:texto = ''
-$script:pesos = 20, 20, 100, $versoes.gravados_mb.webui, $versoes.gravados_mb.windows, $versoes.baixar.ollama.tamanho_mb, 20, 4000, 300   # tamanho aproximado de cada etapa, para a barra andar por igual
+$script:pesos = 20, 20, 100, $versoes.gravados_mb.webui, $versoes.gravados_mb.windows, $versoes.baixar.ollama.tamanho_mb, 20, 4000, 800, 300   # tamanho aproximado de cada etapa, para a barra andar por igual
 
-function Show-Andamento([double]$Feito = 0, [double]$Total = 0) {
+function Show-Andamento([double]$Feito = 0, [double]$Total = 0, [switch]$SoBarra) {
     if (-not $Progresso) { return }
     $n = $script:etapa - 1
     # 1.0 e não 1: com número inteiro o PowerShell arredonda a conta e a barra não anda.
     $parte = $(if ($Total) { [math]::Min(1.0, $Feito / $Total) } else { 0.0 })
     $feitas = 0.0; for ($i = 0; $i -lt $n; $i++) { $feitas += $script:pesos[$i] }
     $geral = ($feitas + $parte * $script:pesos[$n]) / ($script:pesos | Measure-Object -Sum).Sum
+    if ($SoBarra) { $Feito = $Total = 0 }   # o que andou foi tempo, e não MB
     try { Write-Json $Progresso @{ etapa = $script:etapa; etapas = $Etapas; texto = $script:texto; feito = $Feito; total = $Total; geral = $geral } } catch {}
 }
 function Step-Etapa([string]$Texto) {
@@ -339,6 +340,15 @@ try {
     }
     Assert-Servicos $p
 
+    # Também para quem vem de uma versão que não otimizava. Quem já foi otimizado neste computador passa direto.
+    Step-Etapa (T 'etapa.otimizar')
+    $comeco = Get-Date
+    $p = Start-Servicos $Raiz @('otimizar', '--se-precisar')
+    while (-not $p.WaitForExit(1000)) { Show-Andamento ((Get-Date) - $comeco).TotalSeconds 240 -SoBarra }
+    $resultado = $p.Saida.Result.Trim()
+    if ($p.ExitCode) { Add-Registro $p.Erro.Result }   # não otimizar não impede de usar
+    if ($resultado) { Write-Host $resultado }
+
     Step-Etapa (T 'etapa.ligar')
     if ($script:trocando) { Save-Conversas }
     $p = Start-Servicos $Raiz @('iniciar'); $p.WaitForExit()
@@ -366,7 +376,7 @@ try {
     }
     # O ícone ao lado do relógio, que também se registra para iniciar com o Windows.
     if (-not $SemAtalhos) { Start-Bandeja $Raiz }
-    if ($Progresso) { Write-Json $Progresso @{ etapa = $Etapas; etapas = $Etapas; texto = (T 'etapa.pronto'); pronto = $true } }
+    if ($Progresso) { Write-Json $Progresso @{ etapa = $Etapas; etapas = $Etapas; texto = (T 'etapa.pronto'); pronto = $true; geral = 1; resultado = $resultado } }
     Write-Host (T 'instalar.pronto' $Raiz)
     exit 0
 } catch {

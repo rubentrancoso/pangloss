@@ -9,8 +9,8 @@ $zip = Join-Path $saida 'app.zip'
 Remove-Item -LiteralPath $exe, $zip -Force -ErrorAction SilentlyContinue
 
 # Só arquivos conhecidos entram no pacote: nada de senha, conversa ou configuração pessoal por engano.
-$lista = @('abrir.ps1', 'autorizador.py', 'comum.ps1', 'desinstalar.ps1', 'diagnostico.ps1', 'gmail.py', 'icone.ico', 'instalar.ps1', 'janela-instalar.ps1', 'modelos.json', 'navegador.cjs',
-    'navegador\package-lock.json', 'navegador\package.json', 'painel.ps1', 'perfil.py', 'requisitos-webui.txt', 'requisitos-windows.txt', 'servicos.py', 'textos.json', 'textos.py', 'versoes.json')
+$lista = @('abrir.ps1', 'autorizador.py', 'comum.ps1', 'desempenho.ps1', 'desinstalar.ps1', 'diagnostico.ps1', 'gmail.py', 'icone.ico', 'instalar.ps1', 'janela-instalar.ps1', 'modelos.json', 'navegador.cjs',
+    'navegador\package-lock.json', 'navegador\package.json', 'otimizar.py', 'painel.ps1', 'perfil.py', 'requisitos-webui.txt', 'requisitos-windows.txt', 'servicos.py', 'textos.json', 'textos.py', 'versoes.json')
 $app = Join-Path $produto 'app'
 $achados = @(Get-ChildItem -LiteralPath $app -Recurse -File | ForEach-Object { $_.FullName.Substring($app.Length + 1) } | Where-Object { $_ -notlike '__pycache__\*' })
 $diferenca = Compare-Object $lista $achados

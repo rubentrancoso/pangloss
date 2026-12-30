@@ -72,7 +72,7 @@ $assunto = [Uri]::EscapeDataString((T 'diag.assunto' $versao))
 $j = New-Object Windows.Forms.Form -Property @{ Text = "$NomeProduto - $(T 'diag.titulo')"; ClientSize = '680,560'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
 function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $j.Controls.Add($o); $o }
 $explica = Add-Peca Label @{ Text = (T 'diag.preparando'); Location = '20,14'; Size = '640,64' }
-$texto = Add-Peca TextBox @{ Location = '20,84'; Size = '640,370'; Multiline = $true; ScrollBars = 'Vertical'; ReadOnly = $true; BackColor = 'White'; Font = (New-Object Drawing.Font 'Consolas', 9) }
+$texto = Add-Peca TextBox @{ Location = '20,84'; Size = '640,370'; Text = (T 'diag.quando'); Multiline = $true; ScrollBars = 'Vertical'; ReadOnly = $true; BackColor = 'White'; Font = (New-Object Drawing.Font 'Consolas', 9) }
 $programa = Add-Peca Button @{ Text = (T 'diag.programa'); Location = '20,466'; Size = '270,38'; Enabled = $false }
 $gmail = Add-Peca Button @{ Text = (T 'diag.gmail'); Location = '300,466'; Size = '180,38'; Enabled = $false }
 $copiar = Add-Peca Button @{ Text = (T 'diag.copiar'); Location = '490,466'; Size = '170,38'; Enabled = $false }

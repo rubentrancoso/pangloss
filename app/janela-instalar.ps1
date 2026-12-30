@@ -23,6 +23,7 @@ if ($atualizar) {
     $unica = New-Object Threading.Mutex $true, ((Get-NomeBandeja $pastaInicial) + ' atualizar'), ([ref]$primeira)
     if (-not $primeira) { return }
 }
+$script:medido = ''
 $script:momento = 'inicio'   # inicio, parou ou feito: decide o que está escrito nos botões
 
 $j = New-Object Windows.Forms.Form -Property @{ ClientSize = '560,562'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
@@ -36,6 +37,7 @@ $resumo = Add-Peca Label @{ Location = '20,80'; Size = '520,42' }
 $lista = Add-Peca ListView @{ Location = '20,126'; Size = '520,156'; View = 'Details'; FullRowSelect = $true; MultiSelect = $false; HideSelection = $false; HeaderStyle = 'Nonclickable' }
 foreach ($l in 140, 76, 104, 176) { [void]$lista.Columns.Add('', $l) }
 $sobre = Add-Peca Label @{ Location = '20,286'; Size = '520,44'; ForeColor = 'DimGray' }
+$resultado = Add-Peca Label @{ Location = '20,130'; Size = '520,200'; Visible = $false }   # no fim, no lugar da lista: a velocidade medida
 $rotulo = Add-Peca Label @{ Location = '20,336'; Size = '520,22' }
 $pasta = Add-Peca TextBox @{ Text = $pastaInicial; Location = '20,360'; Size = '400,26' }
 $mudar = Add-Peca Button @{ Location = '430,358'; Size = '110,30' }
@@ -95,7 +97,12 @@ function Update-Atualizacao {
     $sair.Text = T $(if ($script:momento -eq 'inicio') { 'botao.cancelar' } else { 'janela.fechar' })
     $acao.Text = T 'botao.tentar'
     $acao.Visible = $script:momento -eq 'parou'
-    if ($script:momento -eq 'feito') { $fala.Text = T 'atualizar.pronto' $versaoNova }
+    if ($script:momento -eq 'feito') {
+        $fala.Text = (T 'atualizar.pronto' $versaoNova) + "`n`n" + $script:medido
+        # A janela cresce com o resultado da medição.
+        $falta = $fala.GetPreferredSize((New-Object Drawing.Size 520, 0)).Height + 6 - $fala.Height
+        if ($falta -gt 0) { $j.Height += $falta; $fala.Height += $falta; $sair.Top += $falta; $acao.Top += $falta }
+    }
 }
 function Update-Textos {
     if ($atualizar) { Update-Atualizacao; return }
@@ -115,6 +122,9 @@ function Update-Textos {
         [void]$lista.Items.Add($linha)
     }
     Select-Modelo $escolhido
+    $resultado.Text = $script:medido
+    $resultado.Visible = $script:momento -eq 'feito' -and $script:medido
+    $lista.Visible = $sobre.Visible = -not $resultado.Visible -and -not $soTirar
     $rotulo.Text = T 'janela.pasta'
     $mudar.Text = T 'janela.mudar'
     $tirar.Text = T 'janela.desinstalar'
@@ -169,7 +179,7 @@ $relogio.Add_Tick({
     $relogio.Stop()
     if ($script:motor.ExitCode -eq 0) {
         $barra.Value = 1000
-        $script:momento = 'feito'; $script:feito = $true
+        $script:momento = 'feito'; $script:feito = $true; $script:medido = $a.resultado
         $acao.Enabled = $lingua.Enabled = $true
         Update-Textos
         return

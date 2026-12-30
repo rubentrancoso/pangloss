@@ -171,9 +171,9 @@ function Open-Conversa([string]$Raiz) {
 }
 
 function Get-ProcessosDaPasta([string]$Raiz) {
-    # Programas que moram na instalação, as janelas de navegador com perfil dentro dela, o painel e o diagnóstico.
+    # Programas que moram na instalação, as janelas de navegador com perfil dentro dela, o painel, o diagnóstico e o desempenho.
     $dentro = $Raiz.TrimEnd('\') + '\'
-    $janelas = [regex]::Escape($dentro + 'app\') + '(painel|abrir|diagnostico)\.ps1'
+    $janelas = [regex]::Escape($dentro + 'app\') + '(painel|abrir|diagnostico|desempenho)\.ps1'
     Get-CimInstance Win32_Process | Where-Object {
         ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($dentro, 'OrdinalIgnoreCase')) -or
         ($_.Name -in 'msedge.exe', 'chrome.exe' -and $_.CommandLine -and $_.CommandLine.IndexOf($dentro, [StringComparison]::OrdinalIgnoreCase) -ge 0) -or

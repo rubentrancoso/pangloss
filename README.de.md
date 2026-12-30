@@ -111,6 +111,10 @@ Klicken Sie mit der rechten Maustaste auf das Symbol neben der Uhr und wählen S
 
 Dasselbe Menü und das Fenster mit den Funktionen zeigen, ob die Grafikkarte benutzt wird.
 
+**Langsame Antworten?** Pangloss misst das Modell am Ende der Installation und behält die schnellste Art, es auf Ihrem Computer auszuführen. Wenn Sie den Grafiktreiber aktualisiert, das Notebook ans Stromnetz angeschlossen oder Programme beendet haben, die die Karte belegten, wählen Sie **Erneut optimieren** im selben Menü. Das dauert einige Minuten, und der Chat ist währenddessen nicht verfügbar.
+
+**Wie schnell ist es?** Wählen Sie **Leistung anzeigen** im selben Menü. Dort sehen Sie die Tokens pro Sekunde und die Bauteile Ihres Computers, können erneut messen und das Bild zum Teilen kopieren.
+
 ## Kontakt
 
 Entwickelt von Ruben Trancoso. Wenn Sie KI in Ihrem Unternehmen installieren möchten, [schreiben Sie mir auf LinkedIn](https://www.linkedin.com/in/rubentrancoso/).
