@@ -1,0 +1,527 @@
+"""Liga, desliga e mostra o estado do Pangloss. Só biblioteca padrão do Python.
+
+Uso: servicos.py iniciar | parar | estado | configurar <arquivo.json>
+     servicos.py vigiar   (religa o que caiu; quem chama é o ícone perto do relógio)
+     servicos.py baixar-modelo <arquivo de progresso> [modelo]
+Tudo escuta apenas em 127.0.0.1 e grava apenas dentro da pasta da instalação.
+Só encerra processos que ele mesmo iniciou, confirmados por número e hora de criação.
+"""
+import contextlib, ctypes, errno, hashlib, http.client, json, msvcrt, os, re, secrets, shutil, socket, sqlite3, subprocess, sys, time, traceback, urllib.error, urllib.request
+from ctypes import wintypes
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+APP, PROG, DADOS, CASA = RAIZ / 'app', RAIZ / 'programas', RAIZ / 'dados', RAIZ / 'casa'
+CONFIG, ESTADO, REGISTRO = DADOS / 'config.json', DADOS / 'processos.json', RAIZ / 'registro'
+# Existe enquanto o usuário quer a IA ligada: diz ao ícone perto do relógio o que conferir e religar.
+LIGADO = DADOS / 'ligado.json'
+sys.path.insert(0, str(APP))
+import perfil  # noqa: E402
+from textos import LINGUAS, idioma, t  # noqa: E402
+
+FUNCOES = ('busca', 'navegador', 'arquivos', 'terminal', 'gmail', 'drive')
+PORTAS = {'ollama': 28434, 'webui': 28081, 'navegador': 28082, 'windows': 28083, 'autorizador': 28085, 'gmail': 28086}
+ORDEM = ('ollama', 'autorizador', 'gmail', 'navegador', 'windows', 'webui')
+SEM_JANELA = 0x08000000
+DONO = 'pangloss'   # marca dos cadastros de modelo feitos por este programa
+
+k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]; k32.OpenProcess.restype = wintypes.HANDLE
+k32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+k32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+k32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+
+class Falha(Exception):
+    """Erro com mensagem pronta para o usuário."""
+
+
+class Ocupado(Falha):
+    """Outra tarefa está em andamento."""
+
+
+def ler(caminho, padrao=None):
+    try:
+        return json.loads(caminho.read_text(encoding='utf-8-sig'))
+    except FileNotFoundError:
+        return padrao
+
+
+def gravar(caminho, valor):
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    tmp = caminho.with_suffix('.tmp')
+    tmp.write_text(json.dumps(valor, ensure_ascii=False, indent=1), encoding='utf-8')
+    # Se outra parte do programa estiver lendo o arquivo neste instante, o Windows recusa a troca: espera e repete.
+    for vez in range(20):
+        try:
+            return os.replace(tmp, caminho)
+        except PermissionError:
+            if vez == 19:
+                raise
+            time.sleep(.05)
+
+
+def nascimento(pid):
+    """Hora de criação do processo, ou None se ele já não existe."""
+    h = k32.OpenProcess(0x1000, False, pid)
+    if not h:
+        return None
+    try:
+        codigo = wintypes.DWORD()
+        if not k32.GetExitCodeProcess(h, ctypes.byref(codigo)) or codigo.value != 259:
+            return None
+        t = [wintypes.FILETIME() for _ in range(4)]
+        if not k32.GetProcessTimes(h, *(ctypes.byref(x) for x in t)):
+            return None
+        return (t[0].dwHighDateTime << 32) | t[0].dwLowDateTime
+    finally:
+        k32.CloseHandle(h)
+
+
+def porta_livre(porta):
+    with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            s.bind(('127.0.0.1', porta))
+            return True
+        except OSError:
+            return False
+
+
+def pedir(url, dados=None, espera=3):
+    sem_proxy = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    corpo = None if dados is None else json.dumps(dados).encode()
+    return sem_proxy.open(urllib.request.Request(url, corpo, {'Content-Type': 'application/json'}), timeout=espera)
+
+
+def endereco(nome, porta):
+    return f'http://127.0.0.1:{porta}' + {'ollama': '/api/version', 'webui': '/health', 'autorizador': '/health'}.get(nome, '/mcp')
+
+
+def responde(nome, porta):
+    url = endereco(nome, porta)
+    try:
+        with pedir(url) as r:
+            return r.status == 200
+    except urllib.error.HTTPError as e:
+        # Servidor MCP não tem rota de saúde: recusar um GET sem sessão prova que está de pé.
+        return url.endswith('/mcp') and e.code in (400, 405, 406)
+    except (OSError, ValueError):
+        return False
+
+
+def config():
+    c = ler(CONFIG, {})
+    c.setdefault('modelo', '')
+    c.setdefault('contexto', 16384)
+    c['funcoes'] = {f: bool(c.get('funcoes', {}).get(f, False)) for f in FUNCOES}
+    c.setdefault('pasta_trabalho', str(Path.home() / 'Documents'))
+    c.setdefault('pasta_drive', '')
+    if 'portas' not in c:
+        # Se alguma porta já estiver em uso neste computador, desloca o conjunto todo.
+        for salto in range(0, 1000, 100):
+            tentativa = {n: p + salto for n, p in PORTAS.items()}
+            if all(porta_livre(p) for p in tentativa.values()):
+                c['portas'] = tentativa
+                break
+        else:
+            raise Falha(t('servico.portas'))
+        gravar(CONFIG, c)
+    return c
+
+
+def necessarios(c):
+    f = c['funcoes']
+    ligados = {'ollama', 'autorizador', 'webui'}
+    if f['gmail']:
+        ligados.add('gmail')
+    if f['navegador']:
+        ligados.add('navegador')
+    if perfil.ferramentas_windows(f):
+        ligados.add('windows')
+    return ligados
+
+
+def ambiente(fechado):
+    """fechado=True: o programa acha que a pasta do usuário fica dentro da instalação, e nada vaza para fora dela."""
+    temp = CASA / 'Temp'
+    temp.mkdir(parents=True, exist_ok=True)
+    # Variáveis destes programas que já existam no Windows do usuário não podem mudar a nossa instalação.
+    prefixos = ('OLLAMA_', 'WEBUI_', 'HF_', 'PYTHON', 'WINDOWS_MCP', 'PLAYWRIGHT_', 'NODE_', 'UV_', 'RAG_', 'OPENAI_',
+                'DEFAULT_', 'ENABLE_', 'TRANSFORMERS_', 'TOOL_', 'DATABASE_', 'VIRTUAL_ENV')
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(prefixos)}
+    env.update(TEMP=str(temp), TMP=str(temp), PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1', NO_PROXY='127.0.0.1,localhost')
+    if fechado:
+        local, roaming = CASA / 'AppData' / 'Local', CASA / 'AppData' / 'Roaming'
+        local.mkdir(parents=True, exist_ok=True)
+        roaming.mkdir(parents=True, exist_ok=True)
+        env.update(USERPROFILE=str(CASA), HOME=str(CASA), LOCALAPPDATA=str(local), APPDATA=str(roaming))
+        env.pop('HOMEDRIVE', None)
+        env.pop('HOMEPATH', None)
+    return env
+
+
+def segredo():
+    arquivo = DADOS / 'segredo'
+    if not arquivo.exists():
+        DADOS.mkdir(parents=True, exist_ok=True)
+        arquivo.write_text(secrets.token_urlsafe(48), encoding='ascii')
+    return arquivo.read_text(encoding='ascii').strip()
+
+
+def ambiente_webui(c):
+    p, f = c['portas'], c['funcoes']
+    params, meta = perfil.perfil(c)
+    base = f'http://127.0.0.1:{p["webui"]}'
+    nao = ('ENABLE_PERSISTENT_CONFIG', 'ENABLE_SIGNUP', 'ENABLE_OPENAI_API', 'ENABLE_CODE_EXECUTION',
+           'ENABLE_CODE_INTERPRETER', 'ENABLE_TITLE_GENERATION', 'ENABLE_FOLLOW_UP_GENERATION', 'ENABLE_TAGS_GENERATION',
+           'ENABLE_AUTOCOMPLETE_GENERATION', 'ENABLE_COMMUNITY_SHARING', 'ENABLE_IMAGE_GENERATION',
+           'ENABLE_VERSION_UPDATE_CHECK', 'ENABLE_API_KEYS', 'ENABLE_MEMORIES', 'ENABLE_CHANNELS', 'ENABLE_CALENDAR',
+           'ENABLE_AUTOMATIONS', 'EMBEDDING_MODEL_AUTO_UPDATE', 'EMBEDDING_MODEL_TRUST_REMOTE_CODE')
+    env = ambiente(True)
+    env.update({n: 'False' for n in nao})
+    env.update(
+        DATA_DIR=str(DADOS / 'openwebui'), STATIC_DIR=str(DADOS / 'openwebui-estatico'), WEBUI_SECRET_KEY=segredo(),
+        # Vazio de propósito: com um endereço fixo, abrir pelo outro nome (localhost) derruba a ligação ao vivo sem parar.
+        WEBUI_URL='', CORS_ALLOW_ORIGIN=f'{base};http://localhost:{p["webui"]}',
+        OLLAMA_BASE_URL=f'http://127.0.0.1:{p["ollama"]}', DEFAULT_MODELS=c['modelo'], DEFAULT_LOCALE=LINGUAS[idioma()],
+        DEFAULT_MODEL_PARAMS=json.dumps(params), DEFAULT_MODEL_METADATA=json.dumps(meta),
+        TOOL_SERVER_CONNECTIONS=json.dumps(perfil.conexoes(f, p)), TOOL_OUTPUT_MAX_CHARS='12000',
+        # Mudou a escolha de funções: a página que estiver aberta percebe e se recarrega sozinha.
+        DEPLOYMENT_ID=hashlib.sha256(json.dumps([f, c['modelo']], sort_keys=True).encode()).hexdigest()[:12],
+        ENABLE_WEB_SEARCH=str(f['busca']), WEB_SEARCH_ENGINE='duckduckgo', WEB_SEARCH_RESULT_COUNT='3',
+        ENABLE_CONTEXT_COMPACTION='True', CONTEXT_COMPACTION_TOKEN_THRESHOLD=str(int(c['contexto'] * .7)),
+        ENABLE_TOOL_PERMISSIONS='True', ENABLE_TOOL_PERMISSIONS_AUTO='True', TOOL_PERMISSIONS_AUTO_ENGINE='decisions',
+        TOOL_PERMISSIONS_AUTO_DECISIONS_API_BASE_URL=f'http://127.0.0.1:{p["autorizador"]}',
+        TOOL_PERMISSIONS_AUTO_DECISIONS_API_KEY='local', TOOL_PERMISSIONS_AUTO_DECISIONS_MODEL='regra-fixa',
+        # Leitor de documentos já baixado na instalação: caminho completo, sem procurar na internet.
+        RAG_EMBEDDING_MODEL=str(PROG / 'documentos' / 'all-MiniLM-L6-v2'),
+        HF_HOME=str(DADOS / 'huggingface'), HF_HUB_DISABLE_TELEMETRY='1', DO_NOT_TRACK='1',
+        ANONYMIZED_TELEMETRY='false', SCARF_NO_ANALYTICS='true')
+    return env
+
+
+def comando(nome, c):
+    p = c['portas']
+    porta = str(p[nome])
+    py_webui = PROG / 'webui' / 'Scripts' / 'python.exe'
+    if nome == 'ollama':
+        env = ambiente(True)
+        env.update(OLLAMA_HOST='127.0.0.1:' + porta, OLLAMA_MODELS=str(RAIZ / 'modelos'), OLLAMA_NUM_PARALLEL='1',
+                   OLLAMA_CONTEXT_LENGTH=str(c['contexto']), OLLAMA_FLASH_ATTENTION='1', OLLAMA_KV_CACHE_TYPE='q8_0',
+                   OLLAMA_MAX_LOADED_MODELS='1', OLLAMA_NO_CLOUD='1')
+        return [PROG / 'ollama' / 'ollama.exe', 'serve'], env
+    if nome == 'webui':
+        return [PROG / 'webui' / 'Scripts' / 'open-webui.exe', 'serve', '--host', '127.0.0.1', '--port', porta], ambiente_webui(c)
+    if nome == 'autorizador':
+        return [py_webui, '-I', APP / 'autorizador.py', porta, DADOS / 'openwebui' / 'webui.db'], ambiente(True)
+    if nome == 'gmail':
+        # A cifra da senha é a da conta do Windows do usuário: precisa do ambiente normal.
+        return [py_webui, '-I', APP / 'gmail.py', porta, DADOS / 'gmail.bin'], ambiente(False)
+    if nome == 'navegador':
+        saida = DADOS / 'navegador'
+        saida.mkdir(parents=True, exist_ok=True)
+        # O navegador do agente não alcança os próprios serviços do Pangloss.
+        internos = [f'http://{h}:{n}' for n in p.values() for h in ('127.0.0.1', 'localhost')]
+        opcoes = {'port': p[nome], 'cli': str(PROG / 'navegador' / 'node_modules' / '@playwright' / 'mcp' / 'cli.js'),
+                  'browser': c.get('navegador', 'msedge'), 'headless': bool(c.get('navegador_oculto')),
+                  'output_dir': str(saida), 'bloqueados': internos}
+        return [PROG / 'node' / 'node.exe', APP / 'navegador.cjs', json.dumps(opcoes)], ambiente(False)
+    if nome == 'windows':
+        env = ambiente(False)
+        env.update(ANONYMIZED_TELEMETRY='false', WINDOWS_MCP_EXCLUDE_PROCESSES='chrome.exe,msedge.exe,firefox.exe,explorer.exe')
+        return [PROG / 'windows' / 'Scripts' / 'python.exe', '-I', '-m', 'windows_mcp', 'serve', '--transport', 'streamable-http', '--host',
+                '127.0.0.1', '--port', porta, '--no-control', '--tools', ','.join(perfil.ferramentas_windows(c['funcoes']))], env
+    raise Falha(t('servico.opcao', nome))
+
+
+def vivo(info):
+    return bool(info) and nascimento(info['pid']) == info['criado']
+
+
+def iniciar_um(nome, c, estado):
+    porta = c['portas'][nome]
+    if vivo(estado.get(nome)) and responde(nome, porta):
+        return
+    if vivo(estado.get(nome)):
+        parar_um(nome, estado)
+    if not porta_livre(porta):
+        raise Falha(t('servico.porta_em_uso', porta))
+    args, env = comando(nome, c)
+    if not Path(args[0]).is_file():
+        raise Falha(t('servico.falta', t('peca.' + nome)))
+    REGISTRO.mkdir(exist_ok=True)
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    # Registro só do último início; o Open WebUI não grava ali o texto das conversas.
+    with open(REGISTRO / (nome + '.log'), 'wb') as log:
+        proc = subprocess.Popen([str(a) for a in args], cwd=str(CASA), env=env, stdin=subprocess.DEVNULL, stdout=log,
+                                stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=si)
+    estado[nome] = {'pid': proc.pid, 'criado': nascimento(proc.pid)}
+    gravar(ESTADO, estado)
+    fim = time.monotonic() + (420 if nome == 'webui' else 90)
+    while time.monotonic() < fim:
+        if responde(nome, porta):
+            return
+        if proc.poll() is not None:
+            estado.pop(nome)
+            gravar(ESTADO, estado)
+            raise Falha(t('servico.fechou', t('peca.' + nome), REGISTRO / (nome + '.log')))
+        time.sleep(.5)
+    raise Falha(t('servico.demorou', t('peca.' + nome), REGISTRO / (nome + '.log')))
+
+
+def parar_um(nome, estado):
+    info = estado.get(nome)
+    porta = config()['portas'][nome]
+    if vivo(info):
+        pid = info['pid']
+        subprocess.run([sys.executable, '-I', str(Path(__file__).resolve()), '_sinal', str(pid)], capture_output=True,
+                       timeout=20, creationflags=SEM_JANELA)
+        fim = time.monotonic() + 15
+        while vivo(info) and time.monotonic() < fim:
+            time.sleep(.3)
+        if vivo(info):
+            subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'], capture_output=True, creationflags=SEM_JANELA)
+            time.sleep(1)
+        if vivo(info):
+            raise Falha(t('servico.nao_parou', t('peca.' + nome)))
+        # O programa abre processos filhos: só acabou quando a porta também foi solta.
+        fim = time.monotonic() + 20
+        while not porta_livre(porta) and time.monotonic() < fim:
+            time.sleep(.3)
+    if nome in estado:
+        estado.pop(nome)
+        gravar(ESTADO, estado)
+
+
+def sinal(pid):
+    """Pede para o programa fechar (Ctrl+Break), só no console próprio dele."""
+    k32.FreeConsole()
+    if not k32.AttachConsole(pid):
+        return 1
+    ignorar = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)(lambda _: True)
+    k32.SetConsoleCtrlHandler(ignorar, True)
+    ok = k32.GenerateConsoleCtrlEvent(1, 0)
+    time.sleep(.5)
+    k32.FreeConsole()
+    return 0 if ok else 1
+
+
+def iniciar(c, estado):
+    precisa = necessarios(c)
+    for nome in reversed(ORDEM):
+        if nome not in precisa:
+            parar_um(nome, estado)
+    for nome in ORDEM:
+        if nome in precisa:
+            iniciar_um(nome, c, estado)
+    cadastrar_modelos(c)
+    gravar(LIGADO, {n: endereco(n, c['portas'][n]) for n in ORDEM if n in precisa})
+
+
+def vigiar():
+    """Religa só o que caiu. Não faz nada se o usuário desligou ou se outra tarefa está em andamento."""
+    c = config()
+
+    def caidos():
+        return [n for n in ORDEM if n in necessarios(c) and not responde(n, c['portas'][n])]
+    # Programa vivo que não respondeu pode só estar ocupado: ganha dois minutos. O que já fechou não espera.
+    for _ in range(24):
+        if not LIGADO.exists() or not (lista := caidos()):
+            return 0
+        if not all(vivo(ler(ESTADO, {}).get(n)) for n in lista):
+            break
+        time.sleep(5)
+    with trava(1):
+        if not LIGADO.exists():
+            return 0
+        c, estado = config(), ler(ESTADO, {})
+        for nome in caidos():
+            with contextlib.suppress(OSError):   # o registro da queda, que o novo início apagaria
+                shutil.copyfile(REGISTRO / (nome + '.log'), REGISTRO / (nome + '-caiu.log'))
+            iniciar_um(nome, c, estado)
+            anotar('religado: ' + nome)
+            print(nome)
+    return 0
+
+
+def cadastrar_modelos(c):
+    """Grava as instruções no cadastro de cada modelo baixado.
+
+    O Open WebUI aceita ferramentas e modo de permissão como padrão geral, mas só lê as instruções daqui.
+    Um cadastro que o usuário tenha criado para o modelo não é alterado.
+    """
+    with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/tags', espera=30) as r:
+        modelos = [m['name'] for m in json.load(r).get('models', [])]
+    fichas = {m['id']: m for m in ler(APP / 'modelos.json', [])}
+    params, meta = perfil.perfil(c)
+
+    def ficha(m):
+        f = fichas.get(m, {})
+        recursos = {**meta['capabilities'], 'vision': not f.get('so_texto')}   # sem isso a conversa aceitaria uma imagem que o modelo não lê
+        return m, DONO, f.get('nome', m), json.dumps(params), json.dumps({**meta, 'capabilities': recursos}), agora, agora
+
+    agora = int(time.time())
+    with contextlib.closing(sqlite3.connect(DADOS / 'openwebui' / 'webui.db', timeout=15)) as banco, banco:
+        banco.execute('delete from model where user_id=?', (DONO,))
+        banco.executemany(
+            'insert or ignore into model (id, user_id, base_model_id, name, params, meta, is_active, updated_at, created_at) '
+            'values (?, ?, null, ?, ?, ?, 1, ?, ?)',
+            [ficha(m) for m in modelos])
+
+
+def parar(estado):
+    LIGADO.unlink(missing_ok=True)   # primeiro: assim nada é religado no meio
+    for nome in reversed(ORDEM):
+        parar_um(nome, estado)
+
+
+def configurar(mudancas, estado):
+    """Aplica as escolhas do painel e reinicia só o que depende delas."""
+    c = config()
+    antes = json.dumps(c, sort_keys=True)
+    voltar = json.loads(antes)
+    estava = vivo(estado.get('webui'))
+    for f, v in mudancas.get('funcoes', {}).items():
+        if f not in FUNCOES:
+            raise Falha(t('servico.opcao', f))
+        c['funcoes'][f] = bool(v)
+    for campo in ('modelo', 'contexto', 'pasta_trabalho', 'pasta_drive', 'navegador', 'navegador_oculto'):
+        if campo in mudancas:
+            c[campo] = mudancas[campo]
+    escolheu = c.get('escolhido')
+    if c['funcoes']['drive'] and not Path(c['pasta_drive'] or '?').is_dir():
+        raise Falha(t('servico.pasta_drive'))
+    mudou = json.dumps(c, sort_keys=True) != antes
+    c['escolhido'] = True   # a conversa só abre depois que o usuário salvou as funções uma vez
+    if mudou or not escolheu:
+        gravar(CONFIG, c)
+    if not mudou:
+        return
+    if estava:
+        depende = ('webui', 'windows', 'ollama' if 'contexto' in mudancas else 'navegador')
+        try:
+            for nome in depende:
+                parar_um(nome, estado)
+            iniciar(c, estado)
+        except Falha as e:
+            # Uma função com defeito não pode deixar a pessoa sem a conversa.
+            gravar(CONFIG, voltar)
+            for nome in depende:
+                parar_um(nome, estado)
+            iniciar(voltar, estado)
+            raise Falha(t('servico.voltei', e))
+
+
+def baixar_modelo(c, estado, progresso, modelo):
+    iniciar_um('ollama', c, estado)
+    base = f'http://127.0.0.1:{c["portas"]["ollama"]}'
+    with pedir(base + '/api/tags', espera=30) as r:
+        if any(m['name'] == modelo for m in json.load(r).get('models', [])):
+            return
+    falhas, maior, motivo, mostrado = 0, (0, 0), '', 0
+    while falhas < 8:   # o Ollama continua de onde parou; só desiste depois de 8 falhas seguidas sem avançar
+        try:
+            with pedir(base + '/api/pull', {'model': modelo}, espera=120) as r:
+                for linha in r:
+                    d = json.loads(linha)
+                    if 'error' in d:
+                        motivo = str(d['error'])
+                        if definitivo(motivo):
+                            falhas = 8
+                        break
+                    if d.get('total'):
+                        agora = (d['total'], d.get('completed', 0))
+                        if agora > maior:
+                            falhas, maior = 0, agora
+                        if time.monotonic() - mostrado > .5:
+                            mostrado = time.monotonic()
+                            # O andamento é só para mostrar: nunca pode parar o download.
+                            with contextlib.suppress(OSError):
+                                gravar(progresso, {'feito': agora[1], 'total': agora[0]})
+                    if d.get('status') == 'success':
+                        return
+        except (OSError, http.client.HTTPException, ValueError) as e:
+            motivo = str(e) or type(e).__name__
+        falhas += 1
+        time.sleep(3)
+    anotar('baixar-modelo: ' + motivo)
+    if definitivo(motivo):
+        raise Falha(t(definitivo(motivo), modelo))
+    raise Falha(t('erro.servidor' if re.search(r'\b(429|5\d\d)\b', motivo) else 'erro.internet'))
+
+
+def definitivo(motivo):
+    """Texto para um erro que esperar não resolve, ou None."""
+    motivo = motivo.lower()
+    if any(m in motivo for m in ('not enough space', 'no space left', 'disk is full')):
+        return 'erro.disco_cheio'
+    return 'servico.modelo_nao_existe' if 'file does not exist' in motivo else None
+
+
+def anotar(texto):
+    """Guarda o detalhe técnico, que não aparece na tela."""
+    with contextlib.suppress(OSError):
+        REGISTRO.mkdir(exist_ok=True)
+        with open(REGISTRO / 'servicos.log', 'a', encoding='utf-8') as f:
+            f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + texto + '\n')
+
+
+@contextlib.contextmanager
+def trava(vezes=60):
+    DADOS.mkdir(parents=True, exist_ok=True)
+    with open(DADOS / 'trava', 'a+b') as f:
+        f.seek(0)
+        for _ in range(vezes):
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if vezes > 1:
+                    time.sleep(1)
+        else:
+            raise Ocupado(t('servico.ocupado'))
+        yield
+
+
+def main(args):
+    acao = args[0]
+    if acao == '_sinal':
+        return sinal(int(args[1]))
+    if acao == 'estado':
+        c, estado = config(), ler(ESTADO, {})
+        print(json.dumps({'config': c, 'necessarios': sorted(necessarios(c)),
+                          'servicos': {n: vivo(estado.get(n)) and responde(n, c['portas'][n]) for n in ORDEM}}))
+        return 0
+    if acao == 'vigiar':
+        return vigiar()
+    with trava():
+        estado = ler(ESTADO, {})
+        if acao == 'iniciar':
+            iniciar(config(), estado)
+        elif acao == 'parar':
+            parar(estado)
+        elif acao == 'configurar':
+            configurar(ler(Path(args[1]), {}), estado)
+        elif acao == 'baixar-modelo':
+            c = config()
+            baixar_modelo(c, estado, Path(args[1]), args[2] if len(args) > 2 else c['modelo'])
+        else:
+            raise Falha(t('servico.opcao', acao))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Falha as e:
+        print(e, file=sys.stderr)
+        sys.exit(3 if isinstance(e, Ocupado) else 1)
+    except Exception as e:
+        anotar(traceback.format_exc())
+        cheio = isinstance(e, OSError) and (e.errno == errno.ENOSPC or getattr(e, 'winerror', 0) == 112)
+        print(t('erro.disco_cheio') if cheio else t('erro.inesperado', REGISTRO / 'servicos.log'), file=sys.stderr)
+        sys.exit(1)

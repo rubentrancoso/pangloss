@@ -1,0 +1,100 @@
+# Pangloss
+
+[English](README.md) · [Português](README.pt.md) · **Deutsch**
+
+Eine künstliche Intelligenz, die auf Ihrem eigenen Windows-Computer läuft. Ein einziges Installationsprogramm, kein Abo, keine Administratorrechte.
+
+Pangloss verbindet kostenlose, fertige Programme ([Open WebUI](https://github.com/open-webui/open-webui), [Ollama](https://github.com/ollama/ollama), [Playwright MCP](https://github.com/microsoft/playwright-mcp) und [Windows-MCP](https://github.com/CursorTouch/Windows-MCP)) und richtet alles für Sie ein. Sie wählen ein Modell, legen fest, was die KI verwenden darf, und können loslegen.
+
+> **Version 0.1.0, noch ganz am Anfang.** Bisher wurde sie nur auf dem Computer des Entwicklers getestet. Wenn bei Ihnen etwas nicht klappt, [melden Sie es bitte hier](https://github.com/rubentrancoso/pangloss/issues).
+
+## Installieren
+
+Sie brauchen Windows 10 (1809) oder 11 mit 64 Bit, einen Intel- oder AMD-Prozessor, mindestens 8 GB Arbeitsspeicher und etwa 14 GB freien Speicherplatz, dazu die Größe des Modells.
+
+1. Laden Sie `PanglossSetup.exe` von der [Release-Seite](https://github.com/rubentrancoso/pangloss/releases) herunter.
+2. Öffnen Sie die Datei. Wahrscheinlich zeigt Windows eine Warnung; mehr dazu weiter unten.
+3. Wählen Sie das Modell. Das Installationsprogramm schlägt bereits eines für Ihren Computer vor.
+4. Warten Sie. Es werden mehrere GB heruntergeladen. Bricht die Internetverbindung ab, klicken Sie auf **Erneut versuchen**; es geht dort weiter, wo es aufgehört hat.
+5. Klicken Sie auf **Funktionen wählen**, markieren Sie, was die KI verwenden darf, und speichern Sie. Der Chat öffnet sich und bittet Sie, einen Benutzer anzulegen, den es nur auf Ihrem Computer gibt.
+
+### „Der Computer wurde durch Windows geschützt“
+
+Windows zeigt diesen blauen Bildschirm, weil das Installationsprogramm keine digitale Signatur hat; dafür braucht man ein kostenpflichtiges Zertifikat. Er bedeutet, dass Windows den Herausgeber nicht kennt, nicht, dass ein Virus gefunden wurde.
+
+Um fortzufahren, klicken Sie auf **Weitere Informationen** und dann auf **Trotzdem ausführen**. Tun Sie das nur, wenn Sie die Datei von der Release-Seite dieses Repositorys heruntergeladen haben.
+
+Ob die Datei das Original ist, prüfen Sie mit diesem Befehl in PowerShell. Vergleichen Sie das Ergebnis mit dem SHA256-Wert auf der Release-Seite:
+
+```powershell
+Get-FileHash .\PanglossSetup.exe
+```
+
+## Modelle
+
+| Modell | Download | Arbeitsspeicher | Quantisiert | Wofür |
+|---|---:|---:|---|---|
+| Qwen 3.5 0.8B | 1,3 GB | 8 GB | 8 Bit | Das kleinste. Zum Ausprobieren oder Chatten; schwach bei den Funktionen. |
+| Qwen 3.5 2B | 2,7 GB | 8 GB | 8 Bit | Für einfache Computer. Gespräche und kurze Texte. |
+| Qwen 3.5 4B | 3,4 GB | 12 GB | 4 Bit | Für normale Computer ohne starke Grafikkarte. |
+| Gemma 4 E2B | 4,3 GB | 12 GB | 4 Bit | Von Google. Leicht, für normale Computer. |
+| Gemma 4 E4B | 6,1 GB | 16 GB | 4 Bit | Von Google. Leistungsfähiger als E2B; besser mit einer Grafikkarte mit 8 GB. |
+| Qwen 3.5 9B | 6,6 GB | 16 GB | 4 Bit | Ein guter Mittelweg mit einer Grafikkarte mit 8 GB. |
+| Gemma 4 12B | 7,2 GB | 16 GB | 4 Bit | Von Google. Ein guter Mittelweg; schneller mit einer Grafikkarte mit 12 GB. |
+| GPT-OSS 20B | 13,8 GB | 24 GB | 4 Bit | Von OpenAI. Stark; schneller mit einer Grafikkarte mit 16 GB. Nur Text: liest keine Bilder. |
+| Gemma 4 26B | 15,6 GB | 32 GB | 4 Bit | Von Google. Stark; weniger auf die Grafikkarte angewiesen. |
+| Qwen 3.8 27B | 17,8 GB | 32 GB | 4 Bit | Stark. Braucht für gutes Tempo eine Grafikkarte mit 24 GB. |
+| Qwen 4 35B | 37,0 GB | 48 GB | 4 Bit | Das leistungsfähigste. Braucht mindestens 48 GB Arbeitsspeicher. |
+
+Die Angabe zum Arbeitsspeicher ist eine Empfehlung, keine Messung. Das Installationsprogramm zeigt, wie gut jedes Modell auf Ihrem Computer laufen dürfte. Ein quantisiertes Modell ist komprimiert und braucht weniger Speicher, bei etwas geringerer Qualität.
+
+## Funktionen
+
+Anfangs ist alles ausgeschaltet. Sie schalten nur ein, was Sie möchten, und können es später über das Symbol neben der Uhr ändern.
+
+| Funktion | Was sie macht | Was Sie tun müssen | Fragt im Chat um Erlaubnis? |
+|---|---|---|---|
+| Internetsuche | Sucht mit DuckDuckGo und liest die Seiten | Nichts | Nein |
+| Browser | Öffnet und bedient Websites in einem eigenen Fenster, ohne Ihre Konten | Nichts (nutzt Ihr Chrome oder Edge) | Nein |
+| Dateien | Liest, erstellt, ändert und löscht Dateien in allen Ordnern, auf die Sie Zugriff haben | Nichts | Ja |
+| Google Drive | Arbeitet in Ihrem Google-Drive-Ordner | [Google Drive für den Desktop](https://www.google.com/drive/download/) installiert haben | Ja |
+| Gmail | Liest E-Mails, schreibt Entwürfe und sendet sie auf Ihre Anweisung | Ein Google-App-Passwort einfügen | Nur zum Senden |
+| Terminal und Windows-Steuerung | Führt Befehle aus und bedient Programme | Die Warnung bestätigen | Ja |
+
+Die Erlaubnis wird in jedem Chat beim ersten Mal abgefragt und gilt bis zu dessen Ende.
+
+**Bevor Sie Funktionen einschalten:**
+
+- **Dateien** und **Terminal** erreichen alles, worauf Sie selbst am Computer Zugriff haben, und können Dinge löschen. KI macht Fehler: Sichern Sie, was Ihnen wichtig ist.
+- Das Modell läuft auf Ihrem Computer, und Ihre Chats bleiben dort. **Internetsuche**, **Browser**, **Gmail** und **Google Drive** nutzen das Internet; was Sie darüber suchen, öffnen, senden oder speichern, verlässt Ihren Computer.
+- Google-Dokumente, -Tabellen und -Präsentationen sind im Drive-Ordner nur Verknüpfungen, die die KI nicht lesen kann. PDF-, Word-, Excel- und Textdateien funktionieren.
+
+## Deinstallieren
+
+Öffnen Sie `uninstall.exe` im Installationsordner oder gehen Sie in Windows zu Einstellungen > Apps. Programme, Modelle und Verknüpfungen werden entfernt, danach wird auf Reste geprüft. Ihre Einstellungen und Chats bleiben erhalten, falls Sie zurückkommen, außer Sie wählen, dass auch sie gelöscht werden.
+
+## Sprache
+
+Installationsprogramm, Bedienfeld und Meldungen gibt es auf Deutsch, Englisch und Portugiesisch. Die Sprache richtet sich zunächst nach Windows und lässt sich oben im Installationsprogramm ändern.
+
+## Selbst erstellen
+
+Das Installationsprogramm entsteht in wenigen Sekunden mit dem Compiler, der bei Windows dabei ist:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File empacotador\gerar-instalador.ps1
+```
+
+Das Ergebnis liegt in `saida\PanglossSetup.exe`. Die Kommentare im Code und die [Wartungshinweise](DESENVOLVIMENTO.md) sind auf Portugiesisch.
+
+## Der Name
+
+*Pangloss* kommt aus dem Griechischen und bedeutet „alle Sprachen“. So heißt auch der Lehrer in Voltaires *Candide*, der für alles eine Erklärung hat, selbst wenn er falschliegt. Eine gute Erinnerung für alle, die eine KI benutzen.
+
+## Kontakt
+
+Entwickelt von Ruben Trancoso. Wenn Sie KI in Ihrem Unternehmen installieren möchten, [schreiben Sie mir auf LinkedIn](https://www.linkedin.com/in/rubentrancoso/).
+
+## Lizenz
+
+[MIT](LICENSE). Die Programme und Modelle, die das Installationsprogramm herunterlädt, haben eigene Lizenzen: siehe [THIRD-PARTY.md](THIRD-PARTY.md).

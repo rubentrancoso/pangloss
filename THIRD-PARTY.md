@@ -1,0 +1,28 @@
+# Third-party software
+
+The MIT license in this repository covers only the Pangloss code: the installer, the panel, the tray icon and the scripts that connect the parts.
+
+Pangloss does not include the programs below. The installer downloads them from their official sources onto the user's computer, and each one keeps its own license.
+
+| Component | What it does in Pangloss | License |
+|---|---|---|
+| [Open WebUI](https://github.com/open-webui/open-webui) 0.14.3 | Chat page and internet search | [Open WebUI License](https://docs.openwebui.com/license/) |
+| [Ollama](https://github.com/ollama/ollama) 0.40.26 | Runs the models | MIT |
+| [Playwright MCP](https://github.com/microsoft/playwright-mcp) 0.0.88 | Browser | Apache 2.0 |
+| [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) 0.9.1 | Files, Google Drive folder, terminal and Windows control | MIT |
+| [uv](https://github.com/astral-sh/uv) 0.14.0 | Installs Python and its packages | Apache 2.0 or MIT |
+| [Python](https://www.python.org/), in the [python-build-standalone](https://github.com/astral-sh/python-build-standalone) builds | Runs Open WebUI and Windows-MCP | [PSF License](https://docs.python.org/3/license.html), plus the licenses of the libraries it includes |
+| [Node.js](https://github.com/nodejs/node) 26.15.1 | Runs Playwright MCP | [MIT, plus the licenses of the libraries it includes](https://github.com/nodejs/node/blob/main/LICENSE) |
+| [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | Search inside documents | Apache 2.0 |
+
+The Python packages they need are listed, with exact versions, in `app/requisitos-webui.txt` and `app/requisitos-windows.txt`. The Node.js packages are in `app/navegador/package-lock.json`.
+
+## Models
+
+The user chooses the model, and it is downloaded from the [Ollama library](https://ollama.com/library). Qwen, Gemma 4 and GPT-OSS are published under Apache 2.0. The license of each model is on its page in the library.
+
+## Open WebUI branding
+
+Pangloss does not change the Open WebUI name or logo. If you install it for other people, read its license first: removing or replacing that branding is not allowed above 50 users in 30 days without permission or an enterprise license.
+
+All names and trademarks belong to their owners. Pangloss is not affiliated with any of these projects.

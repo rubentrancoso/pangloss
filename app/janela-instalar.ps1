@@ -1,0 +1,207 @@
+﻿# Janela do instalador: escolher modelo e pasta, acompanhar e abrir. Também desinstala.
+# Quem faz o trabalho são o instalar.ps1 e o desinstalar.ps1.
+. (Join-Path $PSScriptRoot 'comum.ps1')
+Initialize-Janelas
+$modelos = @(Read-Json (Join-Path $PSScriptRoot 'modelos.json') | ForEach-Object { $_ })
+$maquina = Get-Maquina
+$sugerido = Get-ModeloSugerido $maquina
+$anterior = (Get-ItemProperty -Path $ChaveWindows -ErrorAction SilentlyContinue).InstallLocation
+if (-not $anterior) { $anterior = (Get-ItemProperty -Path $ChaveGuardado -ErrorAction SilentlyContinue).Pasta }
+if ($env:PANGLOSS_PASTA) { $anterior = $env:PANGLOSS_PASTA }   # aberto de dentro de uma instalação: é dela que se trata
+$pastaInicial = if ($anterior -and (Test-Instalacao $anterior)) { $anterior } else { Join-Path $env:LOCALAPPDATA 'Pangloss' }
+$andamento = Join-Path ([IO.Path]::GetTempPath()) "pangloss-$PID.json"
+$script:motor = $null
+
+Set-Idioma '' $pastaInicial
+$soTirar = $env:PANGLOSS_SO_TIRAR -eq '1' -and (Test-Instalacao $pastaInicial)   # aberto pelo uninstall.exe
+$script:momento = 'inicio'   # inicio, parou ou feito: decide o que está escrito nos botões
+
+$j = New-Object Windows.Forms.Form -Property @{ ClientSize = '560,562'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
+function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $j.Controls.Add($o); $o }
+$lingua = Add-Peca ComboBox @{ Location = '420,14'; Size = '120,28'; DropDownStyle = 'DropDownList' }
+foreach ($l in $Linguas.Values) { [void]$lingua.Items.Add($l) }
+$falar = Add-Peca LinkLabel @{ Location = '18,18'; Size = '390,24' }
+$falar.Add_LinkClicked({ Start-Process $Contato })
+$chamada = Add-Peca Label @{ Location = '20,48'; Size = '520,28'; Font = (New-Object Drawing.Font 'Segoe UI Semibold', 13) }
+$resumo = Add-Peca Label @{ Location = '20,80'; Size = '520,42' }
+$lista = Add-Peca ListView @{ Location = '20,126'; Size = '520,156'; View = 'Details'; FullRowSelect = $true; MultiSelect = $false; HideSelection = $false; HeaderStyle = 'Nonclickable' }
+foreach ($l in 140, 76, 104, 176) { [void]$lista.Columns.Add('', $l) }
+$sobre = Add-Peca Label @{ Location = '20,286'; Size = '520,44'; ForeColor = 'DimGray' }
+$rotulo = Add-Peca Label @{ Location = '20,336'; Size = '520,22' }
+$pasta = Add-Peca TextBox @{ Text = $pastaInicial; Location = '20,360'; Size = '400,26' }
+$mudar = Add-Peca Button @{ Location = '430,358'; Size = '110,30' }
+$barra = Add-Peca ProgressBar @{ Location = '20,412'; Size = '520,18'; Maximum = 1000 }
+$fala = Add-Peca Label @{ Location = '20,436'; Size = '520,66' }
+$acao = Add-Peca Button @{ Location = '390,516'; Size = '150,34' }
+$sair = Add-Peca Button @{ Location = '240,516'; Size = '140,34' }
+$tirar = Add-Peca Button @{ Location = '20,516'; Size = '130,34' }
+if ($soTirar) {
+    # Sem modelo, sem mudar de pasta e sem Instalar: o resto sobe para o lugar que sobrou.
+    $resumo.Visible = $lista.Visible = $sobre.Visible = $mudar.Visible = $acao.Visible = $false
+    $pasta.ReadOnly = $true; $pasta.Width = 520
+    $tirar.Bounds = $acao.Bounds
+    foreach ($p in $rotulo, $pasta, $barra, $fala, $sair, $tirar) { $p.Top -= 240 }
+    $j.ClientSize = '560,322'
+}
+$script:escolha = [array]::IndexOf(@($modelos.id), $sugerido)
+function Select-Modelo([int]$Qual) {
+    # Antes de a janela abrir, a lista não avisa a mudança nem desmarca a linha anterior: por isso tudo é feito aqui.
+    $script:escolha = $Qual
+    foreach ($l in @($lista.Items)) { if ($l.Index -ne $Qual) { $l.Selected = $false } }
+    $lista.Items[$Qual].Selected = $lista.Items[$Qual].Focused = $true
+    $lista.EnsureVisible($Qual)
+    Update-Modelo
+}
+function Update-Pasta([switch]$SoTexto) {
+    # O botão de desinstalar só aparece quando a pasta escolhida tem um Pangloss.
+    # (Antes de a janela abrir, .Visible responde sempre falso: por isso a variável.)
+    $tem = [bool](Test-Instalacao $pasta.Text)
+    $tirar.Visible = $tem
+    if ($tem -and -not $SoTexto) {
+        # Quem já usava volta com o mesmo modelo.
+        $usado = [array]::IndexOf(@($modelos.id), [string](Read-Json (Join-Path $pasta.Text 'dados\config.json')).modelo)
+        if ($usado -ge 0) { Select-Modelo $usado }
+    }
+    $fala.Text = $(if ($soTirar) { T 'janela.tirar' } elseif ($tem) { T 'janela.ja_existe' } else { T 'janela.desligadas' })
+}
+function Update-Modelo {
+    # Ao trocar de linha, a lista avisa uma vez sem nada marcado: vale a última escolha.
+    if ($lista.SelectedIndices.Count) { $script:escolha = $lista.SelectedIndices[0] }
+    $m = $modelos[$script:escolha]
+    $pouca = $maquina.Ram + 1 -lt $m.ram
+    $sobre.Text = "$($m.para.$Idioma) $(if ($pouca) { T 'janela.pouca_memoria' $m.ram })"
+    $sobre.ForeColor = $(if ($pouca) { 'Firebrick' } else { 'DimGray' })
+}
+function Update-Textos {
+    # Reescreve a janela inteira na língua escolhida.
+    $j.Text = T $(if ($soTirar) { 'apagar.titulo' } else { 'janela.titulo' })
+    $chamada.Text = T $(if ($soTirar) { 'apagar.titulo' } else { 'janela.chamada' })
+    $falar.Text = T 'janela.contato'
+    $resumo.Text = $(if ($maquina.Video) { T 'janela.maquina_video' $maquina.Ram $maquina.Video } else { T 'janela.maquina' $maquina.Ram })
+    $escolhido, $n = $script:escolha, 0
+    foreach ($c in 'modelo', 'tamanho', 'quantizado', 'aqui') { $lista.Columns[$n++].Text = T "lista.$c" }
+    $lista.Items.Clear()
+    $melhor = $modelos | Where-Object id -eq $sugerido
+    foreach ($m in $modelos) {
+        $s = Get-Situacao $m $maquina $melhor
+        $linha = New-Object Windows.Forms.ListViewItem (, [string[]]($m.nome, ('{0} GB' -f ([double]$m.gb).ToString('0.0', $Cultura)), (Get-Quantizado $m), (T "aqui.$s" $m.ram)))
+        if ($s -in 'lento', 'memoria') { $linha.ForeColor = 'DimGray' }
+        [void]$lista.Items.Add($linha)
+    }
+    Select-Modelo $escolhido
+    $rotulo.Text = T 'janela.pasta'
+    $mudar.Text = T 'janela.mudar'
+    $tirar.Text = T 'janela.desinstalar'
+    # Quem já usava volta com as funções escolhidas; os outros podem deixar a escolha para depois.
+    $volta = $script:momento -eq 'feito' -and (Read-Json (Join-Path $pasta.Text 'dados\config.json')).escolhido
+    $sair.Text = T $(if ($script:momento -ne 'feito') { 'botao.cancelar' } elseif ($volta) { 'janela.fechar' } else { 'janela.depois' })
+    $acao.Text = T $(switch ($script:momento) { 'feito' { 'janela.abrir' } 'parou' { 'botao.tentar' } default { 'janela.instalar' } })
+    Update-Pasta -SoTexto
+    if ($script:momento -eq 'feito') { $fala.Text = T $(if ($volta) { 'janela.pronto_volta' } else { 'janela.pronto' }); $tirar.Visible = $false }
+    if ($script:momento -eq 'parou') { $fala.Text = T 'janela.parou' }
+}
+$lista.Add_SelectedIndexChanged({ Update-Modelo })
+$lista.Add_MouseUp({ if (-not $lista.SelectedIndices.Count) { Select-Modelo $script:escolha } })   # clique no vazio não desmarca
+$j.Add_Shown({ $lista.EnsureVisible($script:escolha) })
+Update-Textos
+Update-Pasta
+$pasta.Add_TextChanged({ $script:momento = 'inicio'; Update-Textos; Update-Pasta })
+$lingua.SelectedIndex = [array]::IndexOf(@($Linguas.Keys), $Idioma)
+$lingua.Add_SelectedIndexChanged({ Set-Idioma @($Linguas.Keys)[$lingua.SelectedIndex]; Update-Textos })
+$mudar.Add_Click({
+    $d = New-Object Windows.Forms.FolderBrowserDialog -Property @{ Description = (T 'janela.escolher_pasta') }
+    if ($d.ShowDialog() -eq 'OK') { $pasta.Text = $(if (Test-Instalacao $d.SelectedPath) { $d.SelectedPath } else { Join-Path $d.SelectedPath 'Pangloss' }) }
+})
+function Set-Livre([bool]$Sim) { $lingua.Enabled = $lista.Enabled = $pasta.Enabled = $mudar.Enabled = $acao.Enabled = $tirar.Enabled = $Sim }
+function Stop-Motor {
+    # O motor e o que ele abriu (download, extração) fazem parte desta instalação.
+    if ($script:motor -and -not $script:motor.HasExited) { Start-Process "$env:SystemRoot\System32\taskkill.exe" "/PID $($script:motor.Id) /T /F" -WindowStyle Hidden -Wait }
+    $relogio.Stop()
+}
+function Start-Instalacao {
+    Remove-Item -LiteralPath $andamento -ErrorAction SilentlyContinue
+    Set-Livre $false
+    $barra.Value = 0
+    $fala.Text = T 'janela.comecando'
+    $script:comeco = Get-Date
+    $script:motor = Start-Oculto $PowerShellExe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'instalar.ps1'), '-Pasta', $pasta.Text, '-Modelo', $modelos[$script:escolha].id, '-Progresso', $andamento, '-Lingua', $Idioma) $env:SystemRoot
+    $relogio.Start()
+}
+$relogio = New-Object Windows.Forms.Timer -Property @{ Interval = 500 }
+$relogio.Add_Tick({
+    $acabou = $script:motor.HasExited   # antes de ler, para não perder a última notícia
+    $a = Read-Json $andamento
+    if ($a) {
+        $barra.Value = [int](1000 * [math]::Min(1.0, [double]$a.geral))
+        $tempo = (Get-Date) - $script:comeco
+        $min, $s = [math]::Floor($tempo.TotalMinutes), $tempo.Seconds
+        $fala.Text = (T 'janela.etapa' $a.etapa $a.etapas $a.texto) + "`n" + $(if ($a.total) { T 'janela.mb_tempo' ([math]::Round($a.feito)) ([math]::Round($a.total)) $min $s } else { T 'janela.tempo' $min $s })
+    }
+    if (-not $acabou) { return }
+    $relogio.Stop()
+    if ($script:motor.ExitCode -eq 0) {
+        $barra.Value = 1000
+        $script:momento = 'feito'; $script:feito = $true
+        $acao.Enabled = $lingua.Enabled = $true
+        Update-Textos
+        return
+    }
+    # A janela nunca fecha por causa de um erro: mostra o motivo e oferece tentar de novo ali mesmo.
+    $script:momento = 'parou'
+    Update-Textos
+    $motivo = if ($a.erro) { $a.erro } elseif ($a) { T 'erro.inesperado_simples' } else { (T 'janela.nao_comecou') + ' ' + (T 'erro.inesperado_simples') }
+    if (Test-Instalacao $pasta.Text) { $motivo += "`n`n" + (T 'janela.erro_guardado') }
+    if ((Show-Caixa $motivo @((T 'botao.tentar'), (T 'botao.voltar')) 0 -Dono $j -Aviso) -eq 0) { Start-Instalacao } else { Set-Livre $true }
+})
+$acao.Add_Click({
+    if ($script:feito) {
+        Start-Painel $pasta.Text.TrimEnd('\')   # a conversa só abre depois de escolher e salvar as funções
+        $j.Close(); return
+    }
+    Start-Instalacao
+})
+$sair.Add_Click({ $j.Close() })
+$limpeza = New-Object Windows.Forms.Timer -Property @{ Interval = 500 }
+$limpeza.Add_Tick({
+    if (-not $script:apagador.HasExited) { return }
+    $limpeza.Stop()
+    $certo = $script:apagador.ExitCode -eq 0
+    $script:apagador, $aviso = $null, "$($script:apagador.Saida.Result)$($script:apagador.Erro.Result)".Trim()
+    $barra.Style = 'Blocks'; $barra.Value = 0
+    if ($certo) {
+        # Desinstalou: um OK e a janela fecha, sem oferecer instalar de novo.
+        $fala.Text = ''
+        [void](Show-Caixa $aviso -Dono $j)
+        $j.Close(); return
+    }
+    Set-Livre $true; $sair.Enabled = $true; $script:momento = 'inicio'; Update-Textos
+    if (-not $aviso) { $aviso = T 'erro.inesperado_simples' }
+    [void](Show-Caixa $aviso -Dono $j -Aviso)
+})
+$tirar.Add_Click({
+    $r = Show-PerguntaApagar $pasta.Text
+    if (-not $r) { return }
+    Set-Livre $false; $sair.Enabled = $false
+    $barra.Style = 'Marquee'; $fala.Text = T 'janela.desinstalando'
+    $script:motor = $null
+    $script:apagador = Start-Oculto $PowerShellExe (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'desinstalar.ps1'), '-Pasta', $pasta.Text, '-SemPergunta', '-Lingua', $Idioma, $(if ($r -eq 'tudo') { '-Tudo' })) | Where-Object { $_ }) $env:SystemRoot
+    $limpeza.Start()
+})
+$j.Add_FormClosing({
+    param($o, $e)
+    if ($script:apagador) { $e.Cancel = $true; return }   # apagar pela metade seria pior
+    if ($script:motor -and -not $script:motor.HasExited) {
+        if ((Show-Caixa (T 'janela.perguntar_parar') @((T 'botao.parar'), (T 'botao.continuar')) 1 -Dono $j) -ne 0) { $e.Cancel = $true; return }
+        Stop-Motor
+    }
+    # Numa atualização já existem conversas: aí nunca oferecemos apagar.
+    $temConversas = Test-Path -LiteralPath (Join-Path $pasta.Text 'dados\openwebui\webui.db')
+    if ($script:motor -and -not $script:feito -and -not $temConversas -and (Test-Instalacao $pasta.Text)) {
+        if ((Show-Caixa (T 'janela.perguntar_apagar') @((T 'botao.apagar'), (T 'botao.guardar')) 1 -Dono $j) -eq 0) {
+            & $PowerShellExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'desinstalar.ps1') -Pasta $pasta.Text -SemPergunta -Lingua $Idioma | Out-Null
+            if ($LASTEXITCODE) { [void](Show-Caixa (T 'janela.nao_apagou' $pasta.Text) -Dono $j -Aviso) }
+        }
+    }
+    Remove-Item -LiteralPath $andamento, "$andamento.tmp" -ErrorAction SilentlyContinue
+})
+[void]$j.ShowDialog()
