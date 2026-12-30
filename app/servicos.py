@@ -19,7 +19,7 @@ LIGADO = DADOS / 'ligado.json'
 sys.path.insert(0, str(APP))
 import otimizar  # noqa: E402
 import perfil  # noqa: E402
-from textos import LINGUAS, idioma, t  # noqa: E402
+from textos import LINGUAS, TEXTOS, idioma, t  # noqa: E402
 
 FUNCOES = ('busca', 'navegador', 'arquivos', 'terminal', 'gmail', 'drive')
 PORTAS = {'ollama': 28434, 'webui': 28081, 'navegador': 28082, 'windows': 28083, 'autorizador': 28085, 'gmail': 28086}
@@ -171,6 +171,16 @@ def segredo():
     return arquivo.read_text(encoding='ascii').strip()
 
 
+def convite():
+    """O aviso discreto na conversa nova. Fechou uma vez, não volta: o navegador guarda o `id`, que por isso não muda.
+
+    Sem link: o clique trocaria a conversa pela página, numa janela sem botão de voltar. O menu do ícone abre no navegador da pessoa."""
+    if not ler(APP / 'versoes.json', {}).get('comunidade'):
+        return []
+    textos = {lingua: {'content': frase} for lingua, frase in TEXTOS['conversa.comunidade'].items()}
+    return [{'id': 'pangloss-comunidade', 'type': 'info', 'content': textos[idioma()]['content'], 'i18n': textos, 'dismissible': True, 'timestamp': 0}]
+
+
 def ambiente_webui(c):
     p, f = c['portas'], c['funcoes']
     params, meta = perfil.perfil(c)
@@ -187,6 +197,7 @@ def ambiente_webui(c):
         # Vazio de propósito: com um endereço fixo, abrir pelo outro nome (localhost) derruba a ligação ao vivo sem parar.
         WEBUI_URL='', CORS_ALLOW_ORIGIN=f'{base};http://localhost:{p["webui"]}',
         OLLAMA_BASE_URL=f'http://127.0.0.1:{p["ollama"]}', DEFAULT_MODELS=c['modelo'], DEFAULT_LOCALE=LINGUAS[idioma()],
+        WEBUI_BANNERS=json.dumps(convite()),
         MODEL_ORDER_LIST=json.dumps([c['modelo'] + '-rapido', c['modelo'], c['modelo'] + '-pensado']),
         DEFAULT_MODEL_PARAMS=json.dumps(params), DEFAULT_MODEL_METADATA=json.dumps(meta),
         TOOL_SERVER_CONNECTIONS=json.dumps(perfil.conexoes(f, p)), TOOL_OUTPUT_MAX_CHARS='12000',

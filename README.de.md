@@ -6,7 +6,9 @@ Eine künstliche Intelligenz, die auf Ihrem eigenen Windows-Computer läuft. Ein
 
 Pangloss verbindet kostenlose, fertige Programme ([Open WebUI](https://github.com/open-webui/open-webui), [Ollama](https://github.com/ollama/ollama), [Playwright MCP](https://github.com/microsoft/playwright-mcp) und [Windows-MCP](https://github.com/CursorTouch/Windows-MCP)) und richtet alles für Sie ein. Sie wählen ein Modell, legen fest, was die KI verwenden darf, und können loslegen.
 
-> **Version 0.1.1, noch ganz am Anfang.** Bisher wurde Pangloss nur auf zwei Computern getestet. Wenn bei Ihnen etwas nicht klappt, [melden Sie es bitte hier](https://github.com/rubentrancoso/pangloss/issues).
+> **Noch ganz am Anfang.** Bisher wurde Pangloss nur auf zwei Computern getestet. Wenn bei Ihnen etwas nicht klappt, [melden Sie es bitte hier](https://github.com/rubentrancoso/pangloss/issues).
+
+**Fragen, Ideen oder etwas zu zeigen?** [Zur Community](https://github.com/rubentrancoso/pangloss/discussions). Sie können auf Deutsch, Englisch oder Portugiesisch schreiben.
 
 ## Installieren
 
@@ -113,7 +115,7 @@ Dasselbe Menü und das Fenster mit den Funktionen zeigen, ob die Grafikkarte ben
 
 **Langsame Antworten?** Pangloss misst das Modell am Ende der Installation und behält die schnellste Art, es auf Ihrem Computer auszuführen. Wenn Sie den Grafiktreiber aktualisiert, das Notebook ans Stromnetz angeschlossen oder Programme beendet haben, die die Karte belegten, wählen Sie **Erneut optimieren** im selben Menü. Das dauert einige Minuten, und der Chat ist währenddessen nicht verfügbar.
 
-**Wie schnell ist es?** Wählen Sie **Leistung anzeigen** im selben Menü. Dort sehen Sie die Tokens pro Sekunde und die Bauteile Ihres Computers, können erneut messen und das Bild zum Teilen kopieren.
+**Wie schnell ist es?** Wählen Sie **Leistung anzeigen** im selben Menü. Dort sehen Sie die Tokens pro Sekunde und die Bauteile Ihres Computers, können erneut messen und das Bild kopieren. **Teilen** kopiert das Bild und öffnet die Seite mit den [Geschwindigkeitsergebnissen](https://github.com/rubentrancoso/pangloss/discussions/categories/speed-results); dort entscheiden Sie, ob Sie es veröffentlichen.
 
 ## Kontakt
 

@@ -1,4 +1,4 @@
-﻿# Mostra a velocidade da IA e as peças do computador em um quadro limpo, bom para copiar e publicar. Nada é enviado por aqui.
+﻿# Mostra a velocidade da IA e as peças do computador em um quadro limpo, bom para copiar e publicar. Nada é enviado por aqui: quem publica é a pessoa.
 . (Join-Path $PSScriptRoot 'comum.ps1')
 Initialize-Janelas
 $Raiz = Split-Path $PSScriptRoot
@@ -49,8 +49,9 @@ $unidade = Add-Peca $quadro Label @{ Location = '24,146'; Size = '600,44'; ForeC
 $linhas = Add-Peca $quadro Panel @{ Location = '24,196'; Size = '592,236' }
 [void](Add-Peca $quadro Label @{ Text = 'github.com/rubentrancoso/pangloss'; Location = '24,436'; Size = '592,20'; ForeColor = 'Gray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) })
 $fala = Add-Peca $j Label @{ Text = (T 'desemp.conferindo'); Location = '24,474'; Size = '592,44'; ForeColor = 'DimGray' }
-$medir = Add-Peca $j Button @{ Text = (T 'desemp.medir'); Location = '24,526'; Size = '290,38'; Enabled = $false }
-$copiar = Add-Peca $j Button @{ Text = (T 'desemp.copiar'); Location = '326,526'; Size = '290,38'; Enabled = $false }
+$medir = Add-Peca $j Button @{ Text = (T 'desemp.medir'); Location = '24,526'; Size = '189,38'; Enabled = $false }
+$copiar = Add-Peca $j Button @{ Text = (T 'desemp.copiar'); Location = '225,526'; Size = '190,38'; Enabled = $false }
+$mostrar = Add-Peca $j Button @{ Text = (T 'desemp.compartilhar'); Location = '427,526'; Size = '189,38'; Enabled = $false }
 
 function Show-Numeros($D) {
     $mede = [bool]$D.resposta
@@ -73,19 +74,21 @@ function Show-Numeros($D) {
     $linhas.ResumeLayout()
 }
 function Start-Leitura([string[]]$Lista) {
-    $medir.Enabled = $copiar.Enabled = $false
+    $medir.Enabled = $copiar.Enabled = $mostrar.Enabled = $false
     try { $script:tarefa = Start-Servicos $Raiz $Lista } catch { $script:tarefa = $null }
     $relogio.Start()
 }
 $medir.Add_Click({ $fala.Text = T 'desemp.medindo'; Start-Leitura @('desempenho', 'medir') })
-$copiar.Add_Click({
+function Copy-Quadro {
     $foto = New-Object Drawing.Bitmap $quadro.Width, $quadro.Height
     try {
         $quadro.DrawToBitmap($foto, $quadro.ClientRectangle)
         [Windows.Forms.Clipboard]::SetDataObject($foto, $true, 10, 100)
-        $fala.Text = T 'desemp.copiado'
-    } catch { $fala.Text = T 'desemp.nao_copiou' } finally { $foto.Dispose() }
-})
+        $true
+    } catch { $fala.Text = T 'desemp.nao_copiou'; $false } finally { $foto.Dispose() }
+}
+$copiar.Add_Click({ if (Copy-Quadro) { $fala.Text = T 'desemp.copiado' } })
+$mostrar.Add_Click({ if (Copy-Quadro) { $fala.Text = T 'desemp.compartilhado'; Start-Process "$Comunidade/new?category=speed-results" } })
 
 $script:tarefa = $script:dados = $null
 $relogio = New-Object Windows.Forms.Timer -Property @{ Interval = 250 }
@@ -101,6 +104,7 @@ $relogio.Add_Tick({
     } catch { $fala.Text = $(if ($p) { Get-Frase $p } else { T 'erro.inesperado_simples' }) }
     $medir.Enabled = $true
     $copiar.Enabled = [bool]$script:dados
+    $mostrar.Enabled = [bool]$script:dados.resposta   # sem medição não há o que mostrar
 })
 $j.Add_Shown({
     $j.Refresh()

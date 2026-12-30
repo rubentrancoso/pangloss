@@ -110,6 +110,7 @@ function Read-Json([string]$Caminho) {
         try { (New-Object IO.StreamReader $f).ReadToEnd() | ConvertFrom-Json } finally { $f.Dispose() }
     } catch { $null }
 }
+$Comunidade = (Read-Json (Join-Path $PSScriptRoot 'versoes.json')).comunidade   # convites da instalação e do desempenho; o ícone e a conversa leem o mesmo lugar
 
 function Get-Maquina {
     $ram = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)

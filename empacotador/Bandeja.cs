@@ -180,9 +180,10 @@ sealed class Bandeja : ApplicationContext {
         object l = null;
         if (config != null) config.TryGetValue("idioma", out l);
         lingua = l as string ?? "en";
-        object v = null;
+        object v = null, onde = null;
         var versoes = Ler(Path.Combine(raiz, @"app\versoes.json"));
-        if (versoes != null) versoes.TryGetValue("produto", out v);
+        if (versoes != null) { versoes.TryGetValue("produto", out v); versoes.TryGetValue("comunidade", out onde); }
+        string comunidade = onde as string ?? "";
         Version.TryParse(v as string, out versao);
 
         verde = Desenhar(Color.LimeGreen); amarelo = Desenhar(Color.Gold); vermelho = Desenhar(Color.Red); cinza = Desenhar(Color.DarkGray);
@@ -198,6 +199,7 @@ sealed class Bandeja : ApplicationContext {
         menu.Items.Add(new ToolStripMenuItem(T("bandeja.desempenho"), null, async delegate { await Script("desempenho.ps1"); }));
         menu.Items.Add(new ToolStripMenuItem(T("bandeja.diagnostico"), null, async delegate { await Script("diagnostico.ps1"); }) { ToolTipText = T("bandeja.diagnostico_quando") });
         menu.Items.Add(otimizar = new ToolStripMenuItem(T("bandeja.otimizar"), null, delegate { Otimizar(); }));
+        menu.Items.Add(new ToolStripMenuItem(T("bandeja.comunidade"), null, delegate { AbrirPagina(comunidade); }) { Visible = comunidade.StartsWith("https://") });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(chave = new ToolStripMenuItem(T("botao.ligar"), null, delegate { Alternar(); }));
         menu.Items.Add(inicio = new ToolStripMenuItem(T("bandeja.inicio"), null, delegate { MudarInicio(); }));
@@ -415,6 +417,11 @@ sealed class Bandeja : ApplicationContext {
         var r = await Servicos("placa curta");
         placa.Text = r.Saida.Trim();
         placa.Visible = r.Codigo == 0 && placa.Text.Length > 0;
+    }
+
+    // No navegador da pessoa, onde ela já pode ter entrado na conta dela.
+    void AbrirPagina(string endereco) {
+        try { using (Process.Start(endereco)) { } } catch (Exception e) { Avisar(e.Message, ToolTipIcon.Warning); }
     }
 
     async void Alternar() {

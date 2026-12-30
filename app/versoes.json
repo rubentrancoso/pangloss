@@ -1,5 +1,6 @@
 {
-  "produto": "0.3.1",
+  "produto": "0.3.2",
+  "comunidade": "https://github.com/rubentrancoso/pangloss/discussions",
   "python_webui": "3.12",
   "python_windows": "3.14",
   "gravados_mb": {

@@ -6,7 +6,9 @@ An artificial intelligence that runs on your own Windows computer. One installer
 
 Pangloss puts together free, ready-made programs ([Open WebUI](https://github.com/open-webui/open-webui), [Ollama](https://github.com/ollama/ollama), [Playwright MCP](https://github.com/microsoft/playwright-mcp) and [Windows-MCP](https://github.com/CursorTouch/Windows-MCP)) and sets them up for you. You choose a model, choose what the AI may use, and start chatting.
 
-> **Version 0.1.1, an early release.** So far Pangloss has been tested on only two computers. If something fails on yours, [open an issue](https://github.com/rubentrancoso/pangloss/issues).
+> **An early release.** So far Pangloss has been tested on only two computers. If something fails on yours, [open an issue](https://github.com/rubentrancoso/pangloss/issues).
+
+**Questions, ideas or something to show?** [Join the community](https://github.com/rubentrancoso/pangloss/discussions). You can write in English, Portuguese or German.
 
 ## Install
 
@@ -113,7 +115,7 @@ The same menu and the features window show whether the graphics card is in use.
 
 **Slow answers?** Pangloss measures the model at the end of the installation and keeps the fastest way of running it on your computer. After you update the graphics driver, plug in the laptop or close whatever was using the card, choose **Optimize again** in the same menu. It takes a few minutes, and the chat is unavailable meanwhile.
 
-**How fast is it?** Choose **Show performance** in the same menu to see tokens per second and the parts of your computer, measure again and copy the image to share it.
+**How fast is it?** Choose **Show performance** in the same menu to see tokens per second and the parts of your computer, measure again and copy the image. **Share** copies it and opens the [speed results](https://github.com/rubentrancoso/pangloss/discussions/categories/speed-results) page, where you decide whether to publish it.
 
 ## Contact
 

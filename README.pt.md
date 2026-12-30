@@ -6,7 +6,9 @@ Uma inteligência artificial que roda no seu próprio computador com Windows. Um
 
 O Pangloss junta programas gratuitos e prontos ([Open WebUI](https://github.com/open-webui/open-webui), [Ollama](https://github.com/ollama/ollama), [Playwright MCP](https://github.com/microsoft/playwright-mcp) e [Windows-MCP](https://github.com/CursorTouch/Windows-MCP)) e deixa tudo configurado. Você escolhe o modelo, escolhe o que a IA pode usar e começa a conversar.
 
-> **Versão 0.1.1, ainda no começo.** Até agora o Pangloss só foi testado em dois computadores. Se algo falhar no seu, [avise aqui](https://github.com/rubentrancoso/pangloss/issues).
+> **Ainda no começo.** Até agora o Pangloss só foi testado em dois computadores. Se algo falhar no seu, [avise aqui](https://github.com/rubentrancoso/pangloss/issues).
+
+**Dúvidas, ideias ou algo para mostrar?** [Participe da comunidade](https://github.com/rubentrancoso/pangloss/discussions). Pode escrever em português, inglês ou alemão.
 
 ## Instalar
 
@@ -113,7 +115,7 @@ O mesmo menu e a janela de funções mostram se a placa de vídeo está em uso.
 
 **Respostas lentas?** O Pangloss mede o modelo no fim da instalação e guarda o jeito mais rápido de rodá-lo no seu computador. Depois de atualizar o driver da placa, ligar o notebook na tomada ou fechar o que ocupava a placa, escolha **Otimizar de novo** no mesmo menu. Leva alguns minutos, e a conversa fica fora do ar enquanto isso.
 
-**Qual é a velocidade?** Escolha **Ver desempenho** no mesmo menu para ver os tokens por segundo e as peças do seu computador, medir de novo e copiar a imagem para publicar.
+**Qual é a velocidade?** Escolha **Ver desempenho** no mesmo menu para ver os tokens por segundo e as peças do seu computador, medir de novo e copiar a imagem. **Compartilhar** copia a imagem e abre a página dos [resultados de velocidade](https://github.com/rubentrancoso/pangloss/discussions/categories/speed-results), onde você decide se publica.
 
 ## Contato
 

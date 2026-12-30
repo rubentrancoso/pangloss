@@ -53,6 +53,8 @@ $fala = Add-Peca Label @{ Location = '20,436'; Size = '520,66' }
 $acao = Add-Peca Button @{ Location = '390,516'; Size = '150,34' }
 $sair = Add-Peca Button @{ Location = '240,516'; Size = '140,34' }
 $tirar = Add-Peca Button @{ Location = '20,516'; Size = '130,34' }
+$convite = Add-Peca LinkLabel @{ Location = '20,511'; Size = '215,44'; TextAlign = 'MiddleLeft'; Visible = $false }   # só no fim, no lugar do botão de desinstalar
+$convite.Add_LinkClicked({ Start-Process $Comunidade })
 if ($soTirar) {
     # Sem modelo, sem mudar de pasta e sem Instalar: o resto sobe para o lugar que sobrou.
     $resumo.Visible = $lista.Visible = $sobre.Visible = $mudar.Visible = $acao.Visible = $false
@@ -147,6 +149,8 @@ function Update-Atualizacao {
         # A janela cresce com o resultado da medição.
         $falta = $fala.GetPreferredSize((New-Object Drawing.Size $fala.Width, 0)).Height + 6 - $fala.Height
         if ($falta -gt 0) { $j.Height += $falta; $fala.Height += $falta; $sair.Top += $falta; $acao.Top += $falta }
+        $convite.Text = T 'janela.comunidade'
+        $convite.Top = $sair.Top - 5; $convite.Width = 480; $convite.Visible = $true
     }
 }
 function Update-Textos {
@@ -163,6 +167,8 @@ function Update-Textos {
     $rotulo.Text = T 'janela.pasta'
     $mudar.Text = T 'janela.mudar'
     $tirar.Text = T 'janela.desinstalar'
+    $convite.Text = T 'janela.comunidade'
+    $convite.Visible = $script:momento -eq 'feito'
     # Quem já usava volta com as funções escolhidas; os outros podem deixar a escolha para depois.
     $volta = $script:momento -eq 'feito' -and (Read-Json (Join-Path $pasta.Text 'dados\config.json')).escolhido
     $sair.Text = T $(if ($script:momento -ne 'feito') { 'botao.cancelar' } elseif ($volta) { 'janela.fechar' } else { 'janela.depois' })

@@ -4,6 +4,11 @@
 
 ## English
 
+### 0.3.2
+
+- **Community.** There is now a place to ask questions, suggest ideas and show what you did: [the discussions page](https://github.com/rubentrancoso/pangloss/discussions). The end of the installation and the menu of the icon next to the clock open it. A small notice in a new chat says where to find it; close it once and it does not come back.
+- **Share your speed.** The performance window has a new **Share** button. It copies the image and opens the page for speed results. Nothing is sent by itself: you decide there whether to publish.
+
 ### 0.3.1
 
 - **On after updating.** If Pangloss was turned off when you updated, it stayed off afterwards. Now it always comes back on.
@@ -52,6 +57,11 @@
 
 ## Português
 
+### 0.3.2
+
+- **Comunidade.** Agora existe um lugar para tirar dúvidas, dar ideias e mostrar o que você fez: [a página de conversas](https://github.com/rubentrancoso/pangloss/discussions). O fim da instalação e o menu do ícone ao lado do relógio abrem essa página. Um aviso pequeno na conversa nova diz onde ela está; feche uma vez e ele não volta.
+- **Compartilhe sua velocidade.** A janela de desempenho tem um botão novo, **Compartilhar**. Ele copia a imagem e abre a página dos resultados de velocidade. Nada é enviado sozinho: você decide lá se publica.
+
 ### 0.3.1
 
 - **Ligado depois de atualizar.** Se o Pangloss estivesse desligado na hora de atualizar, continuava desligado depois. Agora ele sempre volta ligado.
@@ -99,6 +109,11 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.2
+
+- **Community.** Es gibt jetzt einen Ort, um Fragen zu stellen, Ideen vorzuschlagen und zu zeigen, was Sie gemacht haben: [die Diskussionsseite](https://github.com/rubentrancoso/pangloss/discussions). Das Ende der Installation und das Menü des Symbols neben der Uhr öffnen sie. Ein kleiner Hinweis in einem neuen Chat sagt, wo Sie sie finden; einmal geschlossen, erscheint er nicht wieder.
+- **Geschwindigkeit teilen.** Das Leistungsfenster hat eine neue Schaltfläche, **Teilen**. Sie kopiert das Bild und öffnet die Seite für Geschwindigkeitsergebnisse. Nichts wird von selbst gesendet: Sie entscheiden dort, ob Sie es veröffentlichen.
 
 ### 0.3.1
 
