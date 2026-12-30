@@ -4,6 +4,16 @@
 
 ## English
 
+### 0.3.1
+
+- **On after updating.** If Pangloss was turned off when you updated, it stayed off afterwards. Now it always comes back on.
+- **Check for updates.** A new item in the menu of the icon next to the clock, which always answers: there is a new version, you are up to date, or there was no connection. Pangloss also checks by itself when it starts and every time you open the chat, besides every 15 minutes.
+- **Pangloss as an app.** The shortcut on the desktop and in the Start menu now opens Pangloss itself, and the chat window has its name and icon on the taskbar. While the chat is starting, a small window says so.
+- **Old version out of memory.** Before replacing the files, the update checks that no program of the previous version is still running, closes any that is and writes it in the log.
+- **Installer with its own icon.** `PanglossSetup.exe` is now orange with a gear, so it is not mistaken for the app.
+- **Centered star.** In the icon next to the clock.
+- **Better speed estimate.** For models that do not fit entirely on the graphics card, the estimate is closer to what was measured on real computers.
+
 ### 0.3.0
 
 - **Switch models while updating.** Before it starts, the update shows the models that fit in this computer's memory, with the size, the speed and which one is the best choice. Yours is already selected: to keep it, just click **Update**. If you switch, the previous model stays on the computer. If the new one cannot be downloaded, the update finishes with the one you had.
@@ -42,6 +52,16 @@
 
 ## Português
 
+### 0.3.1
+
+- **Ligado depois de atualizar.** Se o Pangloss estivesse desligado na hora de atualizar, continuava desligado depois. Agora ele sempre volta ligado.
+- **Verificar atualizações.** Um item novo no menu do ícone ao lado do relógio, que sempre responde: há versão nova, você está em dia ou não houve conexão. O Pangloss também verifica sozinho quando inicia e toda vez que você abre a conversa, além de a cada 15 minutos.
+- **O Pangloss como aplicativo.** O atalho da área de trabalho e do menu Iniciar agora abre o próprio Pangloss, e a janela da conversa tem o nome e o ícone dele na barra de tarefas. Enquanto a conversa não abre, uma janelinha avisa.
+- **Versão antiga fora da memória.** Antes de trocar os arquivos, a atualização confere se algum programa da versão anterior continua aberto, encerra o que houver e anota no registro.
+- **Instalador com ícone próprio.** O `PanglossSetup.exe` agora é laranja, com uma engrenagem, para não ser confundido com o aplicativo.
+- **Estrela centralizada.** No ícone ao lado do relógio.
+- **Velocidade mais bem estimada.** Para modelos que não cabem inteiros na placa de vídeo, a estimativa chega mais perto do que foi medido em computadores reais.
+
 ### 0.3.0
 
 - **Trocar de modelo ao atualizar.** Antes de começar, a atualização mostra os modelos que cabem na memória deste computador, com o tamanho, a velocidade e qual é o mais recomendado. O seu já vem marcado: para ficar com ele, é só clicar em **Atualizar**. Se você trocar, o modelo anterior continua guardado. Se o novo não puder ser baixado, a atualização termina com o que você já tinha.
@@ -79,6 +99,16 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.1
+
+- **Nach dem Aktualisieren eingeschaltet.** War Pangloss beim Aktualisieren ausgeschaltet, blieb es danach aus. Jetzt ist es danach immer eingeschaltet.
+- **Nach Updates suchen.** Ein neuer Eintrag im Menü des Symbols neben der Uhr, der immer antwortet: Es gibt eine neue Version, Sie sind auf dem neuesten Stand oder es gab keine Verbindung. Pangloss sucht außerdem von selbst beim Start und jedes Mal, wenn Sie den Chat öffnen, zusätzlich zu alle 15 Minuten.
+- **Pangloss als App.** Die Verknüpfung auf dem Desktop und im Startmenü öffnet jetzt Pangloss selbst, und das Chatfenster trägt in der Taskleiste seinen Namen und sein Symbol. Bis der Chat offen ist, zeigt ein kleines Fenster das an.
+- **Alte Version nicht mehr im Speicher.** Bevor die Dateien ersetzt werden, prüft die Aktualisierung, ob noch ein Programm der vorherigen Version läuft, beendet es und vermerkt das im Protokoll.
+- **Installationsprogramm mit eigenem Symbol.** `PanglossSetup.exe` ist jetzt orange mit einem Zahnrad, damit Sie es nicht mit der App verwechseln.
+- **Zentrierter Stern.** Im Symbol neben der Uhr.
+- **Genauere Geschwindigkeitsschätzung.** Bei Modellen, die nicht ganz auf die Grafikkarte passen, liegt die Schätzung näher an dem, was auf echten Computern gemessen wurde.
 
 ### 0.3.0
 

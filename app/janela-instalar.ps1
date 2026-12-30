@@ -1,6 +1,7 @@
 ﻿# Janela do instalador: escolher modelo e pasta, acompanhar e abrir. Também desinstala.
 # Quem faz o trabalho são o instalar.ps1 e o desinstalar.ps1.
 . (Join-Path $PSScriptRoot 'comum.ps1')
+$Instalador = $true   # janelas com o ícone da engrenagem
 Initialize-Janelas
 $modelos = @(Read-Json (Join-Path $PSScriptRoot 'modelos.json') | ForEach-Object { $_ })
 $maquina = Get-Maquina

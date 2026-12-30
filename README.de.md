@@ -79,7 +79,7 @@ Die Erlaubnis wird in jedem Chat beim ersten Mal abgefragt und gilt bis zu desse
 
 ## Aktualisieren
 
-Das Symbol neben der Uhr fragt alle 15 Minuten bei GitHub nach, ob es eine neue Version gibt. Ihre Daten werden dabei nicht übertragen. Gibt es eine, meldet es sich: Stimmen Sie zu, dann lädt Pangloss sie herunter, prüft die Datei und aktualisiert sich. Vor dem Start können Sie das Modell wechseln und sehen, wie schnell jedes auf Ihrem Computer voraussichtlich läuft. Gespräche und Einstellungen bleiben, wie sie sind, und kein Modell wird gelöscht. Geht unterwegs etwas schief, kommt die vorherige Version zurück.
+Das Symbol neben der Uhr fragt bei GitHub nach, ob es eine neue Version gibt: beim Start, beim Öffnen des Chats und alle 15 Minuten. Sofort fragen Sie über **Nach Updates suchen** in seinem Menü. Ihre Daten werden dabei nicht übertragen. Gibt es eine, meldet es sich: Stimmen Sie zu, dann lädt Pangloss sie herunter, prüft die Datei und aktualisiert sich. Vor dem Start können Sie das Modell wechseln und sehen, wie schnell jedes auf Ihrem Computer voraussichtlich läuft. Gespräche und Einstellungen bleiben, wie sie sind, und kein Modell wird gelöscht. Geht unterwegs etwas schief, kommt die vorherige Version zurück.
 
 Version 0.1.0 kann das noch nicht. Laden Sie dafür das neue Installationsprogramm herunter und installieren Sie in denselben Ordner.
 

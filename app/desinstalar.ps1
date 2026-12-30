@@ -2,6 +2,7 @@
 # As configurações, as conversas e a senha do Gmail ficam guardadas para uma volta, a não ser que se peça para apagar tudo.
 param([string]$Pasta = (Split-Path $PSScriptRoot), [switch]$SemPergunta, [switch]$Tudo, [string]$Lingua)
 . (Join-Path $PSScriptRoot 'comum.ps1')
+$Instalador = $true   # janelas com o ícone da engrenagem
 $Raiz = [IO.Path]::GetFullPath($Pasta).TrimEnd('\')
 Set-Idioma $Lingua $Raiz   # agora: daqui a pouco a configuração que diz a língua pode ter sido apagada
 Set-Location $env:SystemRoot

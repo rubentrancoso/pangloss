@@ -13,7 +13,7 @@ function Initialize-Janelas {
     # Esta janela vazia gasta o efeito, para que as de verdade apareçam.
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     # Sem isto, a barra de tarefas mostra a janela como "Windows PowerShell", com o ícone dele.
-    try { [void](Add-Type -Name Barra -Namespace Pangloss -PassThru -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);')::SetCurrentProcessExplicitAppUserModelID('Pangloss') } catch {}
+    try { [void](Add-Type -Name Barra -Namespace Pangloss -PassThru -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);')::SetCurrentProcessExplicitAppUserModelID($(if ($Instalador) { 'Pangloss.Instalador' } else { 'Pangloss' })) } catch {}
     [Windows.Forms.Application]::EnableVisualStyles()
     $vazia = New-Object Windows.Forms.Form -Property @{ ShowInTaskbar = $false; Opacity = 0; FormBorderStyle = 'None' }
     $vazia.Show(); $vazia.Close()
@@ -71,7 +71,7 @@ function Start-Painel([string]$Raiz) {
 function Get-NomeBandeja([string]$Raiz) { 'Pangloss ' + $Raiz.TrimEnd('\').ToLowerInvariant().Replace('\', '/') }
 function Start-Bandeja([string]$Raiz) {
     $exe = Join-Path $Raiz 'app\Pangloss.exe'
-    if (Test-Path -LiteralPath $exe) { Start-Process $exe -WorkingDirectory $env:SystemRoot }   # se já houver um aberto, o segundo sai sozinho
+    if (Test-Path -LiteralPath $exe) { Start-Process $exe '--icone' -WorkingDirectory $env:SystemRoot }   # se já houver um aberto, o segundo sai sozinho
 }
 function Stop-Bandeja([string]$Raiz) {
     # Pede para sair (assim o ícone some na hora) e espera. O que sobrar o chamador encerra pela pasta.
@@ -146,7 +146,7 @@ function Get-Ritmo($Config, $Maquina, $Modelos) {
             else { $dividido = [math]::Max($dividido, $gbs * ($o.parte / 700 + 1 - $o.parte / 100)) }   # dividido: conta a placa como 7 vezes o processador
         }
     }
-    if (-not $r.Contas) { $r.Contas = if ($dividido) { $dividido } elseif ($r.Placa) { [math]::Min(30.0, $r.Placa) } else { 0 } }
+    if (-not $r.Contas) { $r.Contas = if ($dividido) { $dividido } elseif ($r.Placa) { [math]::Min(40.0, $r.Placa) } else { 0 } }
     if (-not $r.Placa -and $dividido) { $r.Placa = 7 * $dividido }
     $r
 }
@@ -155,7 +155,7 @@ function Get-Velocidade($Modelo, $Maquina, $Ritmo) {
     if (-not $Ritmo) { return }
     if ($Ritmo.Medidos.ContainsKey($Modelo.id)) { return [pscustomobject]@{ Valor = $Ritmo.Medidos[$Modelo.id]; Medida = $true } }
     if (-not $Ritmo.Contas -or -not $Modelo.ram -or $Maquina.Ram + 1 -lt $Modelo.ram) { return }
-    $na = if ($Ritmo.Placa) { [math]::Min(1.0, [math]::Max(0, $Maquina.Video - 1) / $Modelo.gb) } else { 0 }
+    $na = if ($Ritmo.Placa) { [math]::Min(1.0, [math]::Max(0, $Maquina.Video - 1.5) / ($Modelo.gb * 1.2 + 0.8)) } else { 0 }   # a conversa também ocupa a placa, e o Windows fica com uma parte
     $segundos = (Get-Peso $Modelo) * ($(if ($na) { $na / $Ritmo.Placa } else { 0 }) + (1 - $na) / $Ritmo.Contas)
     [pscustomobject]@{ Valor = 1 / $segundos; Medida = $false }
 }
@@ -226,6 +226,9 @@ function Find-Navegador {
 function Open-Conversa([string]$Raiz) {
     $c = Read-Json (Join-Path $Raiz 'dados\config.json')
     $url = "http://127.0.0.1:$($c.portas.webui)/?lng=$Cultura"
+    # O ícone ao lado do relógio põe o nome e o ícone do Pangloss na janela que vai abrir e procura versão nova.
+    $aviso = $null
+    if ([Threading.EventWaitHandle]::TryOpenExisting((Get-NomeBandeja $Raiz) + ' conversa', [ref]$aviso)) { [void]$aviso.Set(); $aviso.Dispose() }
     $n = Find-Navegador
     if (-not $n) { Start-Process $url; return }
     # Janela própria, com histórico e login guardados dentro da instalação: a limpeza leva tudo junto.
@@ -282,7 +285,7 @@ function New-Aviso([string]$Texto) {
 
 function Get-Icone {
     # Fica na memória: o desinstalador ainda mostra um aviso depois de apagar a pasta do programa.
-    if (-not $script:Icone) { $script:Icone = New-Object Drawing.Icon (Join-Path $PSScriptRoot 'icone.ico') }
+    if (-not $script:Icone) { $script:Icone = New-Object Drawing.Icon (Join-Path $PSScriptRoot $(if ($Instalador) { 'instalador.ico' } else { 'icone.ico' })) }
     $script:Icone
 }
 
@@ -341,8 +344,11 @@ function Get-Atalhos([switch]$TodasAsLinguas) {
 function Get-AtalhosDaPasta([string]$Raiz) {
     # Só os que abrem esta instalação: um atalho com o mesmo nome feito pelo usuário fica.
     $s = New-Object -ComObject WScript.Shell
+    $dentro = "`"$($Raiz.TrimEnd('\'))\"
     foreach ($a in Get-Atalhos -TodasAsLinguas) {
-        if ((Test-Path -LiteralPath $a) -and $s.CreateShortcut($a).Arguments.IndexOf("`"$($Raiz.TrimEnd('\'))\", [StringComparison]::OrdinalIgnoreCase) -ge 0) { $a }
+        if (-not (Test-Path -LiteralPath $a)) { continue }
+        $l = $s.CreateShortcut($a)   # até a 0.3.0 o atalho abria o PowerShell com a pasta no argumento
+        if ("`"$($l.TargetPath)`" $($l.Arguments)".IndexOf($dentro, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $a }
     }
 }
 function Remove-Atalhos([string]$Raiz) { Get-AtalhosDaPasta $Raiz | ForEach-Object { Remove-Item -LiteralPath $_ -Force } }

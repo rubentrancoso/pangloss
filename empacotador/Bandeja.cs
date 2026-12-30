@@ -9,6 +9,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
+using System.Management;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -28,20 +29,27 @@ using Windows.UI.Notifications;
 
 static class Programa {
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processo);
 
     [STAThread]
-    static int Main() {
+    static int Main(string[] opcoes) {
         string raiz = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath));
         // O mesmo nome é montado em comum.ps1 (Stop-Bandeja).
         string nome = "Pangloss " + raiz.ToLowerInvariant().Replace('\\', '/');
-        bool novo;
-        using (var unica = new Mutex(true, nome, out novo)) {
-            if (!novo) return 0;
+        bool novo, soIcone = opcoes.Contains("--icone");   // sem isto (o atalho), é para abrir a conversa
+        using (var unica = new Mutex(true, nome, out novo))
+        using (var abrir = new EventWaitHandle(false, EventResetMode.AutoReset, nome + " abrir")) {
+            if (!novo) {
+                // Já há um aberto: é ele quem abre a conversa.
+                if (!soIcone) { AllowSetForegroundWindow(-1); abrir.Set(); }
+                return 0;
+            }
             Environment.CurrentDirectory = Environment.SystemDirectory;   // não segurar a pasta da instalação
             SetProcessDPIAware();
             Application.EnableVisualStyles();
             using (var fechar = new EventWaitHandle(false, EventResetMode.AutoReset, nome + " fechar"))
-                Application.Run(new Bandeja(raiz, nome, fechar));
+            using (var conversa = new EventWaitHandle(false, EventResetMode.AutoReset, nome + " conversa"))
+                Application.Run(new Bandeja(raiz, nome, fechar, abrir, conversa, !soIcone));
         }
         return 0;
     }
@@ -76,6 +84,65 @@ sealed class Andamento : Form {
     }
 }
 
+// A conversa abre em uma janela do navegador. Aqui ela ganha o nome e o ícone do Pangloss na barra de tarefas.
+static class Janelas {
+    delegate bool Cada(IntPtr janela, IntPtr nada);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Cada cada, IntPtr nada);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr janela);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr janela, out uint processo);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr janela, StringBuilder nome, int tamanho);
+    [DllImport("shell32.dll")] static extern int SHGetPropertyStoreForWindow(IntPtr janela, ref Guid qual, out IPropertyStore loja);
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] struct Chave { public Guid Grupo; public int Numero; }
+    [StructLayout(LayoutKind.Sequential)] struct Valor { public ushort Tipo; ushort a, b, c; public IntPtr Texto, Resto; }
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IPropertyStore {
+        [PreserveSig] int GetCount(out int n);
+        [PreserveSig] int GetAt(int i, out Chave c);
+        [PreserveSig] int GetValue(ref Chave c, out Valor v);
+        [PreserveSig] int SetValue(ref Chave c, ref Valor v);
+        [PreserveSig] int Commit();
+    }
+
+    // As janelas de Edge ou Chrome abertas com o perfil desta instalação. As do dia a dia da pessoa ficam de fora.
+    public static List<IntPtr> DaConversa(string perfil) {
+        var donos = new HashSet<uint>();
+        using (var busca = new ManagementObjectSearcher("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name='msedge.exe' OR Name='chrome.exe'"))
+        using (var achados = busca.Get())
+            foreach (ManagementObject p in achados)
+                using (p) {
+                    string linha = p["CommandLine"] as string;
+                    if (linha != null && linha.IndexOf(perfil, StringComparison.OrdinalIgnoreCase) >= 0) donos.Add((uint)p["ProcessId"]);
+                }
+        var janelas = new List<IntPtr>();
+        if (donos.Count > 0) EnumWindows((j, nada) => {
+            uint dono;
+            GetWindowThreadProcessId(j, out dono);
+            var classe = new StringBuilder(64);
+            if (donos.Contains(dono) && IsWindowVisible(j) && GetClassName(j, classe, 64) > 0 && classe.ToString() == "Chrome_WidgetWin_1") janelas.Add(j);
+            return true;
+        }, IntPtr.Zero);
+        return janelas;
+    }
+
+    public static void Vestir(IntPtr janela, string nome, string programa, string icone) {
+        var qual = typeof(IPropertyStore).GUID;
+        IPropertyStore loja;
+        if (SHGetPropertyStoreForWindow(janela, ref qual, out loja) != 0) return;
+        // Comando, nome e ícone para quem fixar na barra; por último o identificador, que faz o Windows ler os outros.
+        string[] textos = { "\"" + programa + "\"", nome, icone + ",0", "Pangloss.Conversa" };
+        int[] numeros = { 2, 4, 3, 5 };
+        for (int i = 0; i < textos.Length; i++) {
+            var c = new Chave { Grupo = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Numero = numeros[i] };
+            var v = new Valor { Tipo = 31, Texto = Marshal.StringToCoTaskMemUni(textos[i]) };
+            loja.SetValue(ref c, ref v);
+            Marshal.FreeCoTaskMem(v.Texto);
+        }
+        loja.Commit();
+        Marshal.ReleaseComObject(loja);
+    }
+}
+
 sealed class Bandeja : ApplicationContext {
     const string ChaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run";
     // Onde ficam as versões publicadas. É uma leitura pública: não manda nada sobre a pessoa nem sobre o computador.
@@ -95,18 +162,18 @@ sealed class Bandeja : ApplicationContext {
     readonly string lingua;
     readonly NotifyIcon icone;
     readonly Icon verde, amarelo, vermelho, cinza;
-    readonly ToolStripMenuItem estado, placa, conversa, funcoes, novidade, otimizar, chave, inicio, sair;
+    readonly ToolStripMenuItem estado, placa, conversa, funcoes, novidade, verificar, otimizar, chave, inicio, sair;
     readonly System.Windows.Forms.Timer relogio, procura;
     readonly Version versao;
     readonly SynchronizationContext tela;
     object aviso;   // a notificação na tela: guardada para o clique continuar chegando
     Novidade nova;
     Version avisada;
-    bool conferindo, agindo, estavaBem, balaoDaNova, perguntando;
+    bool conferindo, agindo, estavaBem, balaoDaNova, perguntando, procurando;
     int vez, falhas, semResposta;
     DateTime esperar = DateTime.MinValue;
 
-    public Bandeja(string raiz, string nome, WaitHandle fechar) {
+    public Bandeja(string raiz, string nome, WaitHandle fechar, WaitHandle abrir, WaitHandle conversaAberta, bool abrirJa) {
         this.raiz = raiz; this.nome = nome; dados = Path.Combine(raiz, "dados");
         textos = Ler(Path.Combine(raiz, @"app\textos.json"));
         var config = Ler(Path.Combine(dados, "config.json"));
@@ -124,6 +191,7 @@ sealed class Bandeja : ApplicationContext {
         menu.Items.Add(estado = new ToolStripMenuItem(T("painel.conferindo")) { Enabled = false });
         menu.Items.Add(placa = new ToolStripMenuItem("") { Enabled = false, Visible = false });
         menu.Items.Add(novidade = new ToolStripMenuItem("", null, delegate { Atualizar(); }) { Visible = false });
+        menu.Items.Add(verificar = new ToolStripMenuItem(T("bandeja.verificar"), null, delegate { Verificar(); }));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(conversa = new ToolStripMenuItem(T("painel.abrir"), null, delegate { Abrir(); }) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add(funcoes = new ToolStripMenuItem(T("bandeja.funcoes"), null, async delegate { await Script("painel.ps1"); }));
@@ -140,6 +208,7 @@ sealed class Bandeja : ApplicationContext {
             inicio.Checked = !File.Exists(SemInicio);
             OlharPlaca();
             conversa.Enabled = novidade.Enabled = chave.Enabled = otimizar.Enabled = sair.Enabled = !agindo;
+            verificar.Enabled = !agindo && !procurando && versao != null;
         };
         icone = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
         icone.DoubleClick += delegate { Abrir(); };
@@ -154,10 +223,13 @@ sealed class Bandeja : ApplicationContext {
         relogio.Tick += delegate { Conferir(); };
         relogio.Start();
         Conferir();
-        // A primeira procura espera a internet do computador recém-ligado; depois, de 15 em 15 minutos.
-        procura = new System.Windows.Forms.Timer { Interval = 20000 };
+        // Procura versão nova logo ao abrir (inclusive depois de uma atualização), a cada conversa aberta e de 15 em 15 minutos.
+        procura = new System.Windows.Forms.Timer { Interval = 3000 };
         procura.Tick += delegate { Procurar(); };
         procura.Start();
+        ThreadPool.RegisterWaitForSingleObject(abrir, delegate { tela.Post(delegate { Abrir(); }, null); }, null, -1, false);
+        ThreadPool.RegisterWaitForSingleObject(conversaAberta, delegate { tela.Post(delegate { ConversaAberta(); }, null); }, null, -1, false);
+        if (abrirJa) tela.Post(delegate { Abrir(); }, null);
     }
 
     string SemInicio { get { return Path.Combine(dados, "sem-inicio"); } }
@@ -192,8 +264,8 @@ sealed class Bandeja : ApplicationContext {
                 quadro.AddArc(0, 0, canto, canto, 180, 90); quadro.AddArc(t - canto, 0, canto, canto, 270, 90);
                 quadro.AddArc(t - canto, t - canto, canto, canto, 0, 90); quadro.AddArc(0, t - canto, canto, canto, 90, 90);
                 quadro.CloseFigure(); g.FillPath(fundo, quadro);
-                // A estrela fica acima e à esquerda, para a bolinha não a cobrir, e mais cheia, para se ver bem pequena.
-                float c = t * 0.42f, r = t * 0.40f, f = r * 0.26f;
+                // A estrela fica no centro e mais cheia que a do ícone grande, para se ver bem pequena.
+                float c = t * 0.5f, r = t * 0.42f, f = r * 0.26f;
                 estrela.AddBezier(c, c - r, c, c - f, c + f, c, c + r, c); estrela.AddBezier(c + r, c, c + f, c, c, c + f, c, c + r);
                 estrela.AddBezier(c, c + r, c, c + f, c - f, c, c - r, c); estrela.AddBezier(c - r, c, c - f, c, c, c - f, c, c - r);
                 g.FillPath(Brushes.White, estrela);
@@ -314,8 +386,27 @@ sealed class Bandeja : ApplicationContext {
 
     async void Abrir() {
         var config = Ler(Path.Combine(dados, "config.json"));
-        if (Ligada() == null && config != null && config.ContainsKey("escolhido") && !agindo) Avisar(T("painel.ligando"), ToolTipIcon.Info);
-        await Agir(() => Script("abrir.ps1"), "bandeja.trabalhando");
+        if (agindo) return;
+        if (config == null || !config.ContainsKey("escolhido")) { await Agir(() => Script("abrir.ps1"), "bandeja.trabalhando"); return; }   // abre as funções, para escolher
+        using (var j = new Andamento(T("produto"), Icon.ExtractAssociatedIcon(Application.ExecutablePath), T("produto"), T(Ligada() == null ? "painel.ligando" : "bandeja.abrindo"))) {
+            j.Show(); j.Activate();
+            await Agir(() => Script("abrir.ps1"), "bandeja.trabalhando");
+        }
+    }
+
+    // Avisado por Open-Conversa (comum.ps1), venha a conversa do atalho, deste menu ou da janela das funções.
+    async void ConversaAberta() {
+        procura.Stop(); procura.Interval = 3000; procura.Start();
+        string perfil = Path.Combine(raiz, @"dados\janela");
+        var vestidas = new HashSet<IntPtr>();
+        for (int i = 0; i < 20; i++) {   // o navegador leva alguns segundos para mostrar a janela
+            await Task.Delay(i < 10 ? 500 : 2000);
+            try {
+                foreach (var j in await Task.Run(() => Janelas.DaConversa(perfil)))
+                    if (vestidas.Add(j)) Janelas.Vestir(j, T("produto"), Application.ExecutablePath, Path.Combine(raiz, @"app\icone.ico"));
+            } catch (Exception) { return; }   // é só aparência: a conversa funciona igual
+            if (vestidas.Count > 0 && i >= 12) return;   // pode já haver uma aberta e outra a caminho
+        }
     }
 
     // A linha do menu que diz se a placa de vídeo está em uso. Só é conferida quando o menu abre.
@@ -375,20 +466,39 @@ sealed class Bandeja : ApplicationContext {
         return null;
     }
 
-    async void Procurar() {
-        if (versao == null || agindo) return;
-        procura.Interval = 60000;
-        var n = await Task.Run(() => Buscar());
-        if (n == null && ++semResposta < 5) return;   // ainda sem internet: tenta de novo em um minuto
-        semResposta = 0;
-        procura.Interval = 15 * 60000;
-        if (n == null) return;
+    // O item do menu: a pessoa pediu, então sempre há uma resposta na tela.
+    async void Verificar() {
+        if (versao == null || agindo || procurando) return;
+        verificar.Text = T("bandeja.verificando"); verificar.Enabled = false; procurando = true;
+        Novidade n;
+        try { n = await Task.Run(() => Buscar()); }
+        finally { verificar.Text = T("bandeja.verificar"); verificar.Enabled = true; procurando = false; }
+        if (n != null && Guardar(n)) { avisada = n.Versao; Atualizar(); return; }   // ele mesmo pergunta antes de atualizar
+        using (var frente = new Form { TopMost = true })
+            MessageBox.Show(frente, n == null ? T("bandeja.sem_resposta") : string.Format(T("bandeja.em_dia"), versao), T("produto"), MessageBoxButtons.OK, n == null ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+    }
+
+    // Põe a versão nova no menu, ou tira o que havia lá. Verdadeiro se há o que atualizar.
+    bool Guardar(Novidade n) {
         // Uma atualização que foi interrompida (faltou luz, por exemplo) é oferecida de novo.
         bool interrompida = File.Exists(Path.Combine(raiz, @"antes\em-andamento"));
-        if (n.Versao < versao || (n.Versao == versao && !interrompida)) { nova = null; novidade.Visible = false; TirarNotificacao(); return; }
+        if (n.Versao < versao || (n.Versao == versao && !interrompida)) { nova = null; novidade.Visible = false; TirarNotificacao(); return false; }
         nova = n;
         novidade.Text = string.Format(T("bandeja.atualizar"), n.Versao);
         novidade.Visible = true;
+        return true;
+    }
+
+    async void Procurar() {
+        if (versao == null || agindo || procurando) return;
+        procura.Interval = 60000;
+        procurando = true;
+        Novidade n;
+        try { n = await Task.Run(() => Buscar()); } finally { procurando = false; }
+        if (n == null && ++semResposta < 5) return;   // ainda sem internet: tenta de novo em um minuto
+        semResposta = 0;
+        procura.Interval = 15 * 60000;
+        if (n == null || !Guardar(n)) return;
         if (agindo || n.Versao.Equals(avisada)) return;   // um aviso por versão; depois fica só no menu
         avisada = n.Versao;
         try { Notificar(n.Versao); }
@@ -482,7 +592,7 @@ sealed class Bandeja : ApplicationContext {
 
     void Registrar(bool sim) {
         using (var k = Registry.CurrentUser.CreateSubKey(ChaveInicio)) {
-            if (sim) k.SetValue(nome, "\"" + Application.ExecutablePath + "\""); else k.DeleteValue(nome, false);
+            if (sim) k.SetValue(nome, "\"" + Application.ExecutablePath + "\" --icone"); else k.DeleteValue(nome, false);
         }
     }
 

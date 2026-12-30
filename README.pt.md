@@ -79,7 +79,7 @@ A autorização é pedida na primeira vez de cada conversa e vale até o fim del
 
 ## Atualizar
 
-O ícone ao lado do relógio pergunta ao GitHub, a cada 15 minutos, se saiu uma versão nova. Nenhum dado seu vai junto. Quando houver, ele avisa: aceite, e o Pangloss baixa, confere o arquivo e se atualiza. Antes de começar, você pode trocar de modelo, vendo a velocidade esperada de cada um no seu computador. Conversas e configurações ficam como estão, e nenhum modelo é apagado. Se algo der errado no meio, a versão anterior volta.
+O ícone ao lado do relógio pergunta ao GitHub se saiu uma versão nova: quando inicia, quando você abre a conversa e a cada 15 minutos. Para perguntar na hora, use **Verificar atualizações** no menu dele. Nenhum dado seu vai junto. Quando houver, ele avisa: aceite, e o Pangloss baixa, confere o arquivo e se atualiza. Antes de começar, você pode trocar de modelo, vendo a velocidade esperada de cada um no seu computador. Conversas e configurações ficam como estão, e nenhum modelo é apagado. Se algo der errado no meio, a versão anterior volta.
 
 A versão 0.1.0 ainda não faz isso. Para sair dela, baixe o instalador novo e instale na mesma pasta.
 

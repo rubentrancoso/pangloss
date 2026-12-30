@@ -8,7 +8,7 @@ param(
     [string]$Lingua,         # pt, en ou de; sem isto, a da instalação que já existe ou a do Windows
     [string]$Ensaio,         # só para testes: cache do uv já existente; não usa a internet
     [switch]$SemAtalhos,
-    [switch]$Atualizar,      # versão nova por cima: mantém modelo, atalhos e a IA ligada ou desligada como estavam
+    [switch]$Atualizar,      # versão nova por cima: mantém modelo e atalhos; no fim a IA fica ligada
     [switch]$Desfazer        # devolve a versão anterior de uma atualização que foi interrompida
 )
 . (Join-Path $PSScriptRoot 'comum.ps1')
@@ -199,6 +199,22 @@ function Test-Mudou([string]$Nome, [string]$Versao) {
     -not (Test-Path -LiteralPath $marca) -or [IO.File]::ReadAllText($marca) -ne $Versao
 }
 
+function Set-Atalhos {
+    # O atalho abre o próprio Pangloss, que abre a conversa. Ao atualizar, um atalho que a pessoa apagou não volta.
+    $shell = New-Object -ComObject WScript.Shell
+    if ($Atualizar) { $lista = @(Get-AtalhosDaPasta $Raiz) }
+    else { Remove-Atalhos $Raiz; $lista = @(Get-Atalhos) }   # os de antes podem ter o nome em outra língua
+    foreach ($a in $lista) {
+        $s = $shell.CreateShortcut($a)
+        # Se já houver um atalho do usuário com este nome, que não seja nosso, ele fica como está.
+        if ((Test-Path -LiteralPath $a) -and "$($s.TargetPath) $($s.Arguments)" -notmatch 'app\\(painel\.ps1|Pangloss\.exe)') { continue }
+        $s.TargetPath = Join-Path $Raiz 'app\Pangloss.exe'; $s.Arguments = ''
+        $s.WorkingDirectory = $env:SystemRoot; $s.WindowStyle = 1; $s.Description = T 'instalar.atalho'
+        $s.IconLocation = "$Raiz\app\icone.ico,0"
+        $s.Save()
+    }
+}
+
 if ($Desfazer) {
     try {
         if ((Test-Instalacao $Raiz) -and (Test-Path -LiteralPath $marcaAntes)) { Undo-Troca }
@@ -244,6 +260,15 @@ try {
         $p = Start-Servicos $Raiz @('parar'); $p.WaitForExit()
         Assert-Servicos $p
     }
+    # Nada da versão anterior pode continuar na memória enquanto a nova entra.
+    for ($i = 0; $i -lt 5; $i++) {
+        $restam = @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.ExecutablePath -and $_.ExecutablePath.StartsWith("$programas\", 'OrdinalIgnoreCase') })
+        if (-not $restam) { break }
+        Add-Registro ("Ainda na memória, encerrando: " + (($restam | ForEach-Object { "$($_.Name) $([int]($_.WorkingSetSize / 1MB)) MB" }) -join ', '))
+        $restam | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($script:trocando) { Add-Registro "Versão anterior desligada: $(if ($restam) { "$($restam.Count) programas ainda na memória" } else { 'nenhum programa dela na memória' })." }
     try { New-Item -ItemType Directory -Force $Raiz | Out-Null }
     catch [UnauthorizedAccessException] { throw (New-Aviso (T 'erro.sem_permissao' $Raiz)) }
     foreach ($d in 'app', 'programas', 'dados', 'modelos', 'registro', 'cache', 'casa\Temp') { New-Item -ItemType Directory -Force (Join-Path $Raiz $d) | Out-Null }
@@ -259,19 +284,7 @@ try {
     if (-not (Test-Path -LiteralPath $bandeja) -and (Test-Path -LiteralPath $compilar)) { Invoke-Peca $PowerShellExe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $compilar, '-Saida', $bandeja) }
     if (-not (Test-Path -LiteralPath $bandeja)) { Add-Registro "Falta $bandeja"; throw (New-Aviso (T 'erro.peca' $registro)) }
     $padrao = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"'
-    if (-not $SemAtalhos -and -not $Atualizar) {   # ao atualizar, um atalho que a pessoa apagou não volta
-        $shell = New-Object -ComObject WScript.Shell
-        Remove-Atalhos $Raiz   # os de antes, que podem ter o nome em outra língua
-        foreach ($a in Get-Atalhos) {
-            # Se já houver um atalho do usuário com este nome, que não seja nosso, ele fica como está.
-            if ((Test-Path -LiteralPath $a) -and $shell.CreateShortcut($a).Arguments -notmatch 'app\\painel\.ps1') { continue }
-            $s = $shell.CreateShortcut($a)
-            $s.TargetPath = $PowerShellExe; $s.Arguments = $padrao -f (Join-Path $Raiz 'app\painel.ps1')
-            $s.WorkingDirectory = $env:SystemRoot; $s.WindowStyle = 7; $s.Description = T 'instalar.atalho'
-            $s.IconLocation = "$Raiz\app\icone.ico,0"
-            $s.Save()
-        }
-    }
+    if (-not $SemAtalhos -and -not $script:trocando) { Set-Atalhos }   # numa troca, só no fim: se ela falhar, os antigos servem à versão antiga
     if ($registrar) {
         New-Item -Path $ChaveWindows -Force | Out-Null
         $tirar = "`"$PowerShellExe`" " + ($padrao -f (Join-Path $Raiz 'app\desinstalar.ps1'))
@@ -381,11 +394,10 @@ try {
     if (Test-Path -LiteralPath $instalador) { Move-Item -LiteralPath $instalador -Destination (Join-Path $Raiz 'uninstall.exe') -Force }
     if ($script:trocando) {
         # A nova funcionou: a partir daqui não se volta mais, e a anterior pode sair.
-        $ligada = Test-Path -LiteralPath (Join-Path $antes 'ligado.json')
         Remove-Item -LiteralPath $marcaAntes -Force
         $script:trocando = $false
         [void](Remove-Pasta $antes)
-        if ($Atualizar -and -not $ligada) { $p = Start-Servicos $Raiz @('parar'); $p.WaitForExit() }   # estava desligada: ligou só para conferir
+        if (-not $SemAtalhos) { Set-Atalhos }
     }
     if (-not (Remove-Pasta $cache)) { Write-Host (T 'instalar.temporarios') }
     if ($registrar) {

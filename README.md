@@ -79,7 +79,7 @@ Permission is asked the first time in each chat and lasts until the end of that 
 
 ## Updating
 
-Every 15 minutes, the icon next to the clock asks GitHub whether a new version is out. None of your data goes with the question. When there is one, it tells you: accept, and Pangloss downloads it, checks the file and updates itself. Before it starts, you can switch models, seeing how fast each one should be on your computer. Chats and settings stay as they are, and no model is deleted. If something goes wrong halfway, the previous version comes back.
+The icon next to the clock asks GitHub whether a new version is out: when it starts, when you open the chat and every 15 minutes. To ask right away, use **Check for updates** in its menu. None of your data goes with the question. When there is one, it tells you: accept, and Pangloss downloads it, checks the file and updates itself. Before it starts, you can switch models, seeing how fast each one should be on your computer. Chats and settings stay as they are, and no model is deleted. If something goes wrong halfway, the previous version comes back.
 
 Version 0.1.0 does not do this yet. To move on from it, download the new installer and install to the same folder.
 
