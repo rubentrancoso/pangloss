@@ -1,11 +1,11 @@
-﻿# Tela "Compartilhar" da janela de desempenho: a pessoa confere, informa ou não o lugar e o navegador abre o formulário já preenchido.
-# Nada é enviado por aqui. A posição do computador só é comparada com a lista de cidades, aqui mesmo: não é guardada nem mostrada.
+﻿# Tela "Compartilhar" da janela de desempenho: a pessoa confere, informa ou não o lugar e clica em Enviar.
+# A posição do computador só é comparada com a lista de cidades, aqui mesmo: não é guardada nem mostrada.
 $Formulario = 'https://docs.google.com/forms/d/e/1FAIpQLSdJlAYMJ2OeWef2bPVL5rVdPTj5c65TKrDDz9XEugF_P-NVnQ/formResponse'
 $Perguntas = @{
     modelo = 1854148231; resposta = 61809577; leitura = 1635801481; contexto = 1645990422; parte = 913155708; bits = 966986164; carga = 810049622
     placa = 2139269024; placaGb = 1968313718; watts = 1944894410; temperatura = 1923105417; freio = 297883658; processador = 185428774
     ram = 357643645; ramTipo = 1958732945; ramMhz = 2081539104; ramPentes = 705847840; computador = 1565339002; energia = 1350908092
-    windows = 1920150094; pais = 1504346603; cidade = 1980073543; versao = 244209961
+    windows = 1920150094; pais = 1504346603; cidade = 1980073543; versao = 244209961; codigo = 1954423437
 }
 $NaoInformado = 'not informed'   # país e cidade que a pessoa preferiu não dar; a tabela é pública e em inglês
 $Invariante = [Globalization.CultureInfo]::InvariantCulture
@@ -199,7 +199,10 @@ function Show-Compartilhar($Dono, $Dados) {
             $espera.Start()
         } catch { & $semPosicao }
     })
-    $d.Add_FormClosing({ & $parar; $correio.Stop(); if ($e.Carteiro) { $e.Carteiro.CancelAsync(); $e.Carteiro.Dispose() } })
+    $d.Add_FormClosing({
+        if ($correio.Enabled -and $_.CloseReason -eq 'UserClosing') { $_.Cancel = $true; return }   # enviando: já não há o que cancelar
+        & $parar; $correio.Stop(); if ($e.Carteiro) { $e.Carteiro.CancelAsync(); $e.Carteiro.Dispose() }
+    })
 
     $abrir.Add_Click({
         $v = Get-Respostas $Dados
@@ -225,7 +228,8 @@ function Show-Compartilhar($Dono, $Dados) {
         & $parar
         $e.Desde = [Diagnostics.Stopwatch]::StartNew()
         $livres.Clear()
-        foreach ($um in $pais, $cidade, $semPais, $semCidade, $abrir) { if ($um.Enabled) { $livres.Add($um); $um.Enabled = $false } }
+        foreach ($um in $pais, $cidade, $semPais, $semCidade, $abrir, $desistir) { if ($um.Enabled) { $livres.Add($um); $um.Enabled = $false } }
+        $d.ControlBox = $false   # sem o X; volta se o envio falhar
         $e.Aviso = $aviso.Text
         $aviso.Text = T 'compart.enviando'
         $correio.Start()
@@ -238,6 +242,7 @@ function Show-Compartilhar($Dono, $Dados) {
         if ($e.Envio -and $e.Envio.Status -eq 'RanToCompletion') { $d.Tag = $true; $d.Close(); return }
         if ($e.Carteiro) { $e.Carteiro.CancelAsync() }
         foreach ($um in $livres) { $um.Enabled = $true }
+        $d.ControlBox = $true
         $aviso.Text = $e.Aviso
         [void](Show-Caixa (T 'compart.nao_enviou') -Dono $d -Aviso)
     })

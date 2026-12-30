@@ -111,7 +111,7 @@ O resultado fica em `saida\PanglossSetup.exe`. Veja também as [notas de manuten
 
 No ícone ao lado do relógio, clique com o botão direito em **Enviar diagnóstico**. O Pangloss reúne os dados do computador, da placa de vídeo e da última subida e abre um e-mail já endereçado ao desenvolvedor. Nada é enviado sozinho: você lê o texto, apaga o que quiser e só então clica em Enviar. Ele não leva conversas nem senhas.
 
-**Ajudar a melhorar o Pangloss.** O instalador e a janela **Escolher funções** têm uma caixa para isso, que vem desmarcada. Se você a marcar, o Pangloss envia a medição de velocidade para a tabela pública, com o país só quando ele é certo e nunca com a cidade, e o diagnóstico só para o desenvolvedor, no máximo uma vez por dia ou quando mudam a versão, o modelo ou o contexto. Nunca vão conversas, senhas nem nomes de arquivos. Para parar, desmarque a caixa.
+**Ajudar a melhorar o Pangloss.** O instalador e a janela **Escolher funções** têm uma caixa para isso, que vem desmarcada. Se você a marcar, o Pangloss envia a medição de velocidade para a tabela pública, com o país só quando ele é certo e nunca com a cidade, e com um código que só serve para cada computador aparecer uma vez, e o diagnóstico só para o desenvolvedor, no máximo uma vez por dia ou quando mudam a versão, o modelo ou o contexto. Nunca vão conversas, senhas nem nomes de arquivos. Para parar, desmarque a caixa.
 
 O mesmo menu e a janela de funções mostram se a placa de vídeo está em uso.
 

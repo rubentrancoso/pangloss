@@ -111,7 +111,7 @@ The result is `saida\PanglossSetup.exe`. The code comments and the [maintenance 
 
 Right-click the icon next to the clock and choose **Send diagnostics**. Pangloss gathers details about the computer, the graphics card and the last start, and opens an e-mail already addressed to the developer. Nothing is sent by itself: you read the text, delete whatever you like and only then click Send. It contains no chats or passwords.
 
-**Help improve Pangloss.** The installer and the **Choose features** window have a box for this, and it starts unticked. If you tick it, Pangloss sends the speed measurement to the public table, with your country only when it is certain and never your city, and the diagnosis to the developer only, at most once a day or when the version, the model or the context changes. Chats, passwords and file names are never sent. To stop, untick the box.
+**Help improve Pangloss.** The installer and the **Choose features** window have a box for this, and it starts unticked. If you tick it, Pangloss sends the speed measurement to the public table, with your country only when it is certain and never your city, and with a code that only serves to list each computer once, and the diagnosis to the developer only, at most once a day or when the version, the model or the context changes. Chats, passwords and file names are never sent. To stop, untick the box.
 
 The same menu and the features window show whether the graphics card is in use.
 

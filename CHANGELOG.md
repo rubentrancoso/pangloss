@@ -4,6 +4,11 @@
 
 ## English
 
+### 0.3.8
+
+- **Each computer appears once in the speed table.** Pangloss now sends a code made from the random number Windows creates when it is installed. The code is always the same on that computer, says nothing about who you are and cannot be turned back into that number. You see it in **Share** before sending.
+- **No Cancel while sending.** After you click **Send**, Cancel and the window's X are off. They come back only if sending fails.
+
 ### 0.3.7
 
 - **Share sends directly.** Check the data, click **Send** and it is done: the browser no longer opens. If the internet fails, the window stays open and you can try again.
@@ -83,6 +88,11 @@
 
 ## Português
 
+### 0.3.8
+
+- **Cada computador aparece uma vez na tabela de velocidades.** O Pangloss agora envia um código feito a partir do número que o Windows sorteia ao ser instalado. O código é sempre o mesmo naquele computador, não diz quem você é e não permite voltar a esse número. Você o vê em **Compartilhar** antes de enviar.
+- **Sem Cancelar durante o envio.** Depois de clicar em **Enviar**, o Cancelar e o X da janela ficam desligados. Só voltam se o envio falhar.
+
 ### 0.3.7
 
 - **Compartilhar envia direto.** Confira os dados, clique em **Enviar** e pronto: o navegador não abre mais. Se a internet falhar, a janela continua aberta e você pode tentar de novo.
@@ -161,6 +171,11 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.8
+
+- **Jeder Computer erscheint einmal in der Geschwindigkeitstabelle.** Pangloss sendet jetzt einen Code, der aus der Zufallszahl entsteht, die Windows bei der Installation anlegt. Der Code bleibt auf diesem Computer immer gleich, verrät nicht, wer Sie sind, und lässt sich nicht in diese Zahl zurückrechnen. Sie sehen ihn unter **Teilen**, bevor Sie senden.
+- **Kein Abbrechen während des Sendens.** Nach dem Klick auf **Senden** sind Abbrechen und das X des Fensters ausgeschaltet. Sie kommen nur zurück, wenn das Senden fehlschlägt.
 
 ### 0.3.7
 

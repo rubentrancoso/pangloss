@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const raiz = new URL('../', import.meta.url)
 const ler = (nome) => readFileSync(new URL(nome, raiz), 'utf8').replace(/^\uFEFF/, '')
 const CAMPOS = ['quando', 'modelo', 'resposta', 'leitura', 'contexto', 'parte', 'bits', 'carga', 'placa', 'placaGb', 'watts', 'temperatura', 'processador',
-  'ram', 'ramTipo', 'ramMhz', 'ramPentes', 'computador', 'energia', 'windows', 'pais', 'cidade', 'freio', 'versao']   // a ordem das colunas da planilha
+  'ram', 'ramTipo', 'ramMhz', 'ramPentes', 'computador', 'energia', 'windows', 'pais', 'cidade', 'freio', 'versao', 'codigo']   // a ordem das colunas da planilha
 const MAXIMO = 500
 
 function lerCsv(texto) {
@@ -44,7 +44,8 @@ const REGRAS = {
   carga: numero(0, 3600), placa: peca, placaGb: numero(0, 512), watts: numero(1, 2000), temperatura: numero(1, 130), processador: peca,
   ram: numero(1, 4096), ramTipo: uma('DDR', 'DDR2', 'DDR3', 'DDR4', 'DDR5', 'LPDDR', 'LPDDR2', 'LPDDR3', 'LPDDR4', 'LPDDR5'), ramMhz: numero(100, 20000), ramPentes: numero(1, 64),
   computador: uma('laptop', 'desktop'), energia: uma('plugged in', 'battery', 'battery saver'), freio: uma('yes', 'no'),
-  windows: (v) => v.match(/^Windows (\d\d) [\p{L} ]{2,40} \(\d{5}\)$/u)?.[1], versao: (v) => (/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(v) ? v : undefined)
+  windows: (v) => v.match(/^Windows (\d\d) [\p{L} ]{2,40} \(\d{5}\)$/u)?.[1], versao: (v) => (/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(v) ? v : undefined),
+  codigo: (v) => (/^[0-9a-f]{16}$/.test(v) ? v : undefined)
 }
 
 function conferir(linha) {
@@ -53,6 +54,7 @@ function conferir(linha) {
   const r = {}
   for (const [campo, regra] of Object.entries(REGRAS)) {
     if (cru[campo] === 'not available' && campo !== 'modelo' && campo !== 'resposta') continue
+    if (campo === 'codigo' && !cru.codigo) continue   // até a 0.3.7 não havia código
     if ((r[campo] = regra(cru[campo])) === undefined) return campo
   }
   // Só país e cidade são opcionais. O nome do país sai do código: o texto escrito na resposta não é usado.
@@ -74,15 +76,23 @@ if (planilha[0]?.length !== CAMPOS.length || !planilha[0][1].startsWith('Modelo'
 let aceitas = []
 const recusadas = {}
 const mesmaMaquina = (a, b) => ['modelo', 'contexto', 'placa', 'processador', 'ram', 'ramTipo', 'ramMhz', 'ramPentes', 'computador'].every((c) => a[c] === b[c])
+const mesmoCodigo = (a, b) => a.codigo === b.codigo && ['modelo', 'contexto', 'placa', 'processador'].every((c) => a[c] === b[c])
 const mesmoLugar = (a, b) => a.pais === b.pais && a.cidade === b.cidade
 const cabeEm = (vago, certo) => !mesmoLugar(vago, certo) && (!vago.pais || (vago.pais === certo.pais && !vago.cidade))   // o mesmo lugar, dito com menos detalhe
 for (const linha of planilha.slice(1)) {
   const r = conferir(linha)
   if (typeof r === 'string') { recusadas[r] = (recusadas[r] ?? 0) + 1; continue }
   // O mesmo computador com o mesmo modelo aparece uma vez só, com a resposta mais nova.
+  // Com o código, sabe-se que é o mesmo computador. As respostas sem código só se comparam pelas peças.
+  const antes = r.codigo && aceitas.find((a) => mesmoCodigo(a, r))
+  if (antes) {
+    if (cabeEm(r, antes)) Object.assign(r, { pais: antes.pais, cidade: antes.cidade })
+    aceitas[aceitas.indexOf(antes)] = r
+    continue
+  }
   // O envio automático não leva a cidade e nem sempre leva o país: ele atualiza a linha que já diz o lugar, em vez de criar outra.
   // Havendo mais de uma linha possível, não se adivinha qual é.
-  const iguais = aceitas.filter((a) => mesmaMaquina(a, r))
+  const iguais = aceitas.filter((a) => !a.codigo && mesmaMaquina(a, r))
   let lugares = iguais.filter((a) => cabeEm(r, a))
   lugares = lugares.filter((a) => !lugares.some((b) => cabeEm(a, b)))
   if (lugares.length === 1) Object.assign(r, { pais: lugares[0].pais, cidade: lugares[0].cidade })

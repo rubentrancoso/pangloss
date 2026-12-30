@@ -51,6 +51,18 @@ function Get-Condicoes($Cru) {
     $partes -join ', '
 }
 function Format-Milhar($N) { ([long]$N).ToString('N0', $Cultura) }
+function Get-Codigo {
+    # Sempre o mesmo neste Windows, para a tabela não repetir o computador nem juntar dois iguais de pessoas diferentes.
+    # Vem do número que o Windows sorteia ao ser instalado; dele não se volta a esse número, e nada nele diz quem é a pessoa.
+    try {
+        $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64')
+        $numero = [string]$base.OpenSubKey('SOFTWARE\Microsoft\Cryptography').GetValue('MachineGuid')
+        if (-not $numero) { return }
+        $sha = [Security.Cryptography.SHA256]::Create()
+        -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes('Pangloss|' + $numero.Trim().ToLowerInvariant()))[0..7] | ForEach-Object { $_.ToString('x2') })
+    } catch {}
+}
+
 function Get-Linhas($D) {
     # O que pode ir para a tabela pública, os mesmos números da janela. O que não foi medido não aparece aqui e vai como "not available".
     $c, $p = $D.cru, $script:peca
@@ -73,6 +85,8 @@ function Get-Linhas($D) {
     }
     & $nova 'Windows' $p.windows @{ windows = $p.windows }
     & $nova $NomeProduto $versao @{ versao = $versao }
+    $codigo = Get-Codigo
+    & $nova (T 'compart.codigo') $(if ($codigo) { T 'compart.codigo_para' $codigo }) @{ codigo = $codigo }
 }
 function Get-Respostas($D) {
     # Todas as respostas técnicas do formulário: o nome da pergunta e o valor.
