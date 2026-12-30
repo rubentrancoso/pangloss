@@ -162,16 +162,16 @@ sealed class Bandeja : ApplicationContext {
     readonly string lingua;
     readonly NotifyIcon icone;
     readonly Icon verde, amarelo, vermelho, cinza;
-    readonly ToolStripMenuItem estado, placa, conversa, funcoes, novidade, verificar, otimizar, chave, inicio, sair;
+    readonly ToolStripMenuItem estado, placa, conversa, funcoes, novidade, verificar, quando, otimizar, chave, inicio, sair;
     readonly System.Windows.Forms.Timer relogio, procura;
     readonly Version versao;
     readonly SynchronizationContext tela;
     object aviso;   // a notificação na tela: guardada para o clique continuar chegando
     Novidade nova;
     Version avisada;
-    bool conferindo, agindo, estavaBem, balaoDaNova, perguntando, procurando;
+    bool conferindo, agindo, estavaBem, balaoDaNova, perguntando, procurando, respondeu;
     int vez, falhas, semResposta;
-    DateTime esperar = DateTime.MinValue;
+    DateTime esperar = DateTime.MinValue, vista = DateTime.MinValue, proxima;   // vista e proxima: a última e a próxima procura de versão nova
 
     public Bandeja(string raiz, string nome, WaitHandle fechar, WaitHandle abrir, WaitHandle conversaAberta, bool abrirJa) {
         this.raiz = raiz; this.nome = nome; dados = Path.Combine(raiz, "dados");
@@ -193,6 +193,7 @@ sealed class Bandeja : ApplicationContext {
         menu.Items.Add(placa = new ToolStripMenuItem("") { Enabled = false, Visible = false });
         menu.Items.Add(novidade = new ToolStripMenuItem("", null, delegate { Atualizar(); }) { Visible = false });
         menu.Items.Add(verificar = new ToolStripMenuItem(T("bandeja.verificar"), null, delegate { Verificar(); }));
+        menu.Items.Add(quando = new ToolStripMenuItem(T("bandeja.verificando")) { Enabled = false, Visible = versao != null });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(conversa = new ToolStripMenuItem(T("painel.abrir"), null, delegate { Abrir(); }) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add(funcoes = new ToolStripMenuItem(T("bandeja.funcoes"), null, async delegate { await Script("painel.ps1"); }));
@@ -211,6 +212,8 @@ sealed class Bandeja : ApplicationContext {
             OlharPlaca();
             conversa.Enabled = novidade.Enabled = chave.Enabled = otimizar.Enabled = sair.Enabled = !agindo;
             verificar.Enabled = !agindo && !procurando && versao != null;
+            if (DateTime.Now - vista > TimeSpan.FromMinutes(1)) Procurar();   // quem abre o menu vê a resposta de agora
+            DizerQuando();
         };
         icone = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
         icone.DoubleClick += delegate { Abrir(); };
@@ -222,13 +225,15 @@ sealed class Bandeja : ApplicationContext {
         ThreadPool.RegisterWaitForSingleObject(fechar, delegate { tela.Post(delegate { ExitThread(); }, null); }, null, -1, true);
         if (config == null || !config.ContainsKey("escolhido")) Avisar(T("bandeja.aqui"), ToolTipIcon.Info);
         relogio = new System.Windows.Forms.Timer { Interval = 10000 };
-        relogio.Tick += delegate { Conferir(); };
+        relogio.Tick += delegate { Conferir(); DizerQuando(); };
         relogio.Start();
         Conferir();
-        // Procura versão nova logo ao abrir (inclusive depois de uma atualização), a cada conversa aberta e de 15 em 15 minutos.
-        procura = new System.Windows.Forms.Timer { Interval = 3000 };
+        // Procura versão nova logo ao abrir (inclusive depois de uma atualização), a cada conversa aberta, quando o menu abre, quando o computador acorda
+        // e de 5 em 5 minutos: são 12 perguntas por hora, e o GitHub aceita 60 de cada endereço de internet.
+        procura = new System.Windows.Forms.Timer();
         procura.Tick += delegate { Procurar(); };
-        procura.Start();
+        Agendar(3);
+        SystemEvents.PowerModeChanged += (o, e) => { if (e.Mode == PowerModes.Resume) tela.Post(delegate { Agendar(10); }, null); };
         ThreadPool.RegisterWaitForSingleObject(abrir, delegate { tela.Post(delegate { Abrir(); }, null); }, null, -1, false);
         ThreadPool.RegisterWaitForSingleObject(conversaAberta, delegate { tela.Post(delegate { ConversaAberta(); }, null); }, null, -1, false);
         if (abrirJa) tela.Post(delegate { Abrir(); }, null);
@@ -398,7 +403,7 @@ sealed class Bandeja : ApplicationContext {
 
     // Avisado por Open-Conversa (comum.ps1), venha a conversa do atalho, deste menu ou da janela das funções.
     async void ConversaAberta() {
-        procura.Stop(); procura.Interval = 3000; procura.Start();
+        Agendar(3);
         string perfil = Path.Combine(raiz, @"dados\janela");
         var vestidas = new HashSet<IntPtr>();
         for (int i = 0; i < 20; i++) {   // o navegador leva alguns segundos para mostrar a janela
@@ -473,6 +478,24 @@ sealed class Bandeja : ApplicationContext {
         return null;
     }
 
+    void Agendar(int segundos) {
+        procura.Stop(); procura.Interval = segundos * 1000; procura.Start();
+        proxima = DateTime.Now.AddSeconds(segundos);
+    }
+
+    // Diz no menu quando foi a última procura e quando será a próxima.
+    void Procurou(bool resposta, int segundos) {
+        vista = DateTime.Now; respondeu = resposta;
+        Agendar(segundos);
+        DizerQuando();
+    }
+
+    void DizerQuando() {
+        if (procurando || vista == DateTime.MinValue) { quando.Text = T("bandeja.verificando"); return; }
+        int faltam = Math.Max(1, (int)Math.Ceiling((proxima - DateTime.Now).TotalMinutes));
+        quando.Text = string.Format(T(respondeu ? "bandeja.vista" : "bandeja.vista_falhou"), vista.ToShortTimeString(), faltam);
+    }
+
     // O item do menu: a pessoa pediu, então sempre há uma resposta na tela.
     async void Verificar() {
         if (versao == null || agindo || procurando) return;
@@ -480,6 +503,7 @@ sealed class Bandeja : ApplicationContext {
         Novidade n;
         try { n = await Task.Run(() => Buscar()); }
         finally { verificar.Text = T("bandeja.verificar"); verificar.Enabled = true; procurando = false; }
+        Procurou(n != null, n == null ? 60 : 5 * 60);
         if (n != null && Guardar(n)) { avisada = n.Versao; Atualizar(); return; }   // ele mesmo pergunta antes de atualizar
         using (var frente = new Form { TopMost = true })
             MessageBox.Show(frente, n == null ? T("bandeja.sem_resposta") : string.Format(T("bandeja.em_dia"), versao), T("produto"), MessageBoxButtons.OK, n == null ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
@@ -489,22 +513,20 @@ sealed class Bandeja : ApplicationContext {
     bool Guardar(Novidade n) {
         // Uma atualização que foi interrompida (faltou luz, por exemplo) é oferecida de novo.
         bool interrompida = File.Exists(Path.Combine(raiz, @"antes\em-andamento"));
-        if (n.Versao < versao || (n.Versao == versao && !interrompida)) { nova = null; novidade.Visible = false; TirarNotificacao(); return false; }
+        if (n.Versao < versao || (n.Versao == versao && !interrompida)) { nova = null; novidade.Visible = false; verificar.Visible = true; TirarNotificacao(); return false; }
         nova = n;
         novidade.Text = string.Format(T("bandeja.atualizar"), n.Versao);
-        novidade.Visible = true;
+        novidade.Visible = true; verificar.Visible = false;   // um no lugar do outro: com o menu aberto, nada muda de lugar sob o mouse
         return true;
     }
 
     async void Procurar() {
         if (versao == null || agindo || procurando) return;
-        procura.Interval = 60000;
-        procurando = true;
+        procurando = true; verificar.Enabled = false; DizerQuando();
         Novidade n;
-        try { n = await Task.Run(() => Buscar()); } finally { procurando = false; }
-        if (n == null && ++semResposta < 5) return;   // ainda sem internet: tenta de novo em um minuto
-        semResposta = 0;
-        procura.Interval = 15 * 60000;
+        try { n = await Task.Run(() => Buscar()); } finally { procurando = false; verificar.Enabled = !agindo; }
+        semResposta = n == null ? semResposta + 1 : 0;
+        Procurou(n != null, n == null && semResposta < 5 ? 60 : 5 * 60);   // ainda sem internet: tenta de novo em um minuto
         if (n == null || !Guardar(n)) return;
         if (agindo || n.Versao.Equals(avisada)) return;   // um aviso por versão; depois fica só no menu
         avisada = n.Versao;

@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.3
+
+- **New versions show up sooner.** Pangloss now checks every 5 minutes instead of 15, and also when the computer wakes up and when you open the menu of the icon next to the clock. The menu shows when it last checked and how many minutes are left until the next check.
+
 ### 0.3.2
 
 - **Community.** There is now a place to ask questions, suggest ideas and show what you did: [the discussions page](https://github.com/rubentrancoso/pangloss/discussions). The end of the installation and the menu of the icon next to the clock open it. A small notice in a new chat says where to find it; close it once and it does not come back.
@@ -57,6 +61,10 @@
 
 ## Português
 
+### 0.3.3
+
+- **Versão nova aparece mais cedo.** O Pangloss agora verifica a cada 5 minutos, em vez de 15, e também quando o computador acorda e quando você abre o menu do ícone ao lado do relógio. O menu mostra quando foi a última verificação e quantos minutos faltam para a próxima.
+
 ### 0.3.2
 
 - **Comunidade.** Agora existe um lugar para tirar dúvidas, dar ideias e mostrar o que você fez: [a página de conversas](https://github.com/rubentrancoso/pangloss/discussions). O fim da instalação e o menu do ícone ao lado do relógio abrem essa página. Um aviso pequeno na conversa nova diz onde ela está; feche uma vez e ele não volta.
@@ -109,6 +117,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.3
+
+- **Neue Versionen erscheinen früher.** Pangloss sucht jetzt alle 5 statt 15 Minuten, außerdem wenn der Computer aufwacht und wenn Sie das Menü des Symbols neben der Uhr öffnen. Das Menü zeigt, wann zuletzt gesucht wurde und in wie vielen Minuten die nächste Suche folgt.
 
 ### 0.3.2
 

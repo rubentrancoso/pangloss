@@ -208,6 +208,8 @@
 "bandeja.vai_abrir": {"pt": "Download terminado. O instalador vai ser iniciado...", "en": "Download finished. The installer is about to start...", "de": "Download abgeschlossen. Das Installationsprogramm wird gleich gestartet..."},
 "bandeja.verificar": {"pt": "Verificar atualizações...", "en": "Check for updates...", "de": "Nach Updates suchen..."},
 "bandeja.verificando": {"pt": "Verificando...", "en": "Checking...", "de": "Wird gesucht..."},
+"bandeja.vista": {"pt": "Última verificação {0}, próxima em {1} min", "en": "Last checked {0}, next check in {1} min", "de": "Zuletzt geprüft {0}, nächste Prüfung in {1} Min."},
+"bandeja.vista_falhou": {"pt": "Sem resposta às {0}, nova tentativa em {1} min", "en": "No answer at {0}, trying again in {1} min", "de": "Keine Antwort um {0}, neuer Versuch in {1} Min."},
 "bandeja.em_dia": {"pt": "Você já está na versão mais recente ({0}).", "en": "You already have the latest version ({0}).", "de": "Sie haben bereits die neueste Version ({0})."},
 "bandeja.sem_resposta": {"pt": "Não consegui verificar agora. Confira a internet e tente de novo.", "en": "Could not check right now. Check your internet connection and try again.", "de": "Die Suche war gerade nicht möglich. Prüfen Sie die Internetverbindung und versuchen Sie es erneut."},
 "bandeja.abrindo": {"pt": "Abrindo a conversa...", "en": "Opening the chat...", "de": "Der Chat wird geöffnet..."},
