@@ -609,15 +609,21 @@ def desempenho(medir):
         if not d['ligada']:
             raise Falha(t('desemp.desligado'))
         try:
+            estava = carregado(c)
             m = otimizar.medir(lambda corpo, espera: gerar(c, corpo, espera), c['modelo'], prazo=150)
             agora = carregado(c)
         except (OSError, ValueError, KeyError) as e:
             anotar(f'desempenho: {type(e).__name__} {e}')
             raise Falha(t('desemp.falhou'))
-        o = {**m, 'parte': agora[1] if agora else 0, 'viu': bool(placas()), 'em': time.strftime('%Y-%m-%d %H:%M')}
+        # Se o modelo já estava na memória, o tempo de carregar que vale é o que foi medido antes.
+        carga = (o or {}).get('carga') if estava and estava[0] == c['modelo'] else round(m['carga'], 1)
+        o = {**m, **otimizar.condicoes(m), 'carga': carga, 'parte': agora[1] if agora else 0, 'viu': bool(placas()), 'em': time.strftime('%Y-%m-%d %H:%M')}
     if o:
         d.update(resposta=otimizar.numero(o['resposta']), leitura=otimizar.numero(o['leitura']), em=o['em'],
-                 onde=otimizar.onde(o['parte'], vale.get('modo'), o['viu']))
+                 onde=otimizar.onde(o['parte'], vale.get('modo'), o['viu']),
+                 # Os mesmos números sem a escrita de cada língua, para a tela de compartilhar. O que falta ficou sem medir.
+                 cru={'resposta': round(o['resposta'], 1), 'leitura': round(o['leitura']), 'bits': ficha.get('bits'),
+                      **{k: o.get(k) for k in ('parte', 'carga', 'watts', 'temperatura', 'freio', 'bateria', 'economia')}})
     return d
 
 

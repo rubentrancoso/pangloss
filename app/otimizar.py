@@ -87,6 +87,7 @@ def presentes():
         return []
 
 
+FREADA = 0xE8   # calor, falta de energia ou freio da própria placa
 CAMPOS = ('memory.total', 'memory.free', 'clocks.sm', 'clocks.max.sm', 'power.draw', 'enforced.power.limit', 'temperature.gpu',
           'clocks_throttle_reasons.active', 'utilization.gpu')
 
@@ -218,6 +219,15 @@ def medir(pedir, modelo, tamanho=None, prazo=POR_VEZ):
     return {**m, 'carga': carga, 'espera': antes['espera'], 'tamanho': tamanho}
 
 
+def condicoes(m):
+    """Em que condições a medição foi feita. None no que não deu para saber."""
+    p = m['placa'] or {}
+    freio = p.get('clocks_throttle_reasons.active')
+    bateria, economia = energia()
+    return {'watts': p.get('enforced.power.limit'), 'temperatura': p.get('temperature.gpu'),
+            'freio': None if freio is None else bool(int(freio) & FREADA), 'bateria': bateria, 'economia': economia}
+
+
 def nota(m):
     """Segundos de uma pergunta comum: ler 1500 tokens e responder 300. Menor é melhor."""
     return 1500 / max(.01, m['leitura']) + 300 / max(.01, m['resposta'])
@@ -268,6 +278,7 @@ def rodar(s, c, estado):
         return not na_placa() or melhor['resposta'] < RAPIDO
 
     auto = melhor = provar('auto', {}, comum)
+    carga = round(auto['carga'], 1) if auto else None   # só a primeira leu o modelo do disco
     segunda = time.monotonic()   # a primeira prova pode ter gastado muito lendo do disco: o tempo das outras conta daqui
     vistas = s.placas()
     if not vistas and antes:
@@ -311,6 +322,7 @@ def rodar(s, c, estado):
             melhor = m
     return {**marca, 'ajustes': melhor['ajustes'], 'contexto': melhor['contexto'], 'parte': melhor['parte'],
             'viu': bool(vistas), 'resposta': round(melhor['resposta'], 1), 'leitura': round(melhor['leitura']),
+            'carga': carga, **condicoes(melhor),
             'antes': round(auto['resposta'], 1) if auto else 0, 'avisos': avisos(s, melhor, vistas, antes, modelo),
             'provas': provas, 'levou': round(time.monotonic() - inicio), 'em': time.strftime('%Y-%m-%d %H:%M')}
 
@@ -329,7 +341,7 @@ def avisos(s, m, vistas, antes, modelo):
             lista.append({'texto': 'otim.aviso.driver', 'valor': f'{n}: https://www.nvidia.com/drivers'})
         elif not vistas and (n := next((x for x in nomes if re.search(r'Radeon.*(RX|Pro)\s?\w*\d', x)), None)):
             lista.append({'texto': 'otim.aviso.driver', 'valor': f'{n}: https://www.amd.com/support'})
-    if m['placa'] and int(m['placa']['clocks_throttle_reasons.active'] or 0) & 0xE8:   # calor, falta de energia ou freio da própria placa
+    if m['placa'] and int(m['placa']['clocks_throttle_reasons.active'] or 0) & FREADA:
         lista.append({'texto': 'otim.aviso.calor', 'valor': ''})
     if antes and m['parte'] < 99 and antes['memory.free'] < antes['memory.total'] * .7:
         lista.append({'texto': 'otim.aviso.ocupada', 'valor': round((antes['memory.total'] - antes['memory.free']) / 1024, 1)})

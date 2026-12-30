@@ -115,7 +115,7 @@ O mesmo menu e a janela de funções mostram se a placa de vídeo está em uso.
 
 **Respostas lentas?** O Pangloss mede o modelo no fim da instalação e guarda o jeito mais rápido de rodá-lo no seu computador. Depois de atualizar o driver da placa, ligar o notebook na tomada ou fechar o que ocupava a placa, escolha **Otimizar de novo** no mesmo menu. Leva alguns minutos, e a conversa fica fora do ar enquanto isso.
 
-**Qual é a velocidade?** Escolha **Ver desempenho** no mesmo menu para ver os tokens por segundo e as peças do seu computador, medir de novo e copiar a imagem. **Compartilhar** copia a imagem e abre a página dos [resultados de velocidade](https://github.com/rubentrancoso/pangloss/discussions/categories/speed-results), onde você decide se publica.
+**Qual é a velocidade?** Escolha **Ver desempenho** no mesmo menu para ver os tokens por segundo e as peças do seu computador, medir de novo e copiar a imagem. **Compartilhar** abre um formulário do Google já preenchido com esses números; ele só é enviado se você clicar em Enviar, e não precisa de conta. País e cidade são opcionais: o Pangloss os preenche pelas configurações e pela localização do Windows quando consegue, e a sua posição exata nunca sai do computador. A tabela de [resultados de velocidade](SPEED-RESULTS.md) é atualizada uma vez por dia.
 
 ## Contato
 

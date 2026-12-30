@@ -1,0 +1,27 @@
+# Uma vez por dia lê a planilha das respostas do formulário e refaz SPEED-RESULTS.md.
+name: Speed results
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: speed-results
+jobs:
+  table:
+    if: github.repository == 'rubentrancoso/pangloss'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read the answers
+        run: curl -fsSL --retry 3 --max-time 60 -o "$RUNNER_TEMP/answers.csv" 'https://docs.google.com/spreadsheets/d/1_qGnNeZZ8WnCrFxqzveBVl_TYjMVwZfKTkBkSzxo97k/export?format=csv&gid=2090174543'
+      - name: Build the table
+        run: node .github/speed-results.mjs "$RUNNER_TEMP/answers.csv"
+      - name: Save it if it changed
+        run: |
+          if git diff --quiet -- SPEED-RESULTS.md; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update speed results' -- SPEED-RESULTS.md
+          git push

@@ -17,6 +17,10 @@ Pangloss does not include the programs below. The installer downloads them from 
 
 The Python packages they need are listed, with exact versions, in `app/requisitos-webui.txt` and `app/requisitos-windows.txt`. The Node.js packages are in `app/navegador/package-lock.json`.
 
+## City names
+
+`app/cidades.txt` is included in Pangloss. It is a reduced version of the `cities15000` list from [GeoNames](https://www.geonames.org), published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `empacotador/gerar-cidades.py` shows what was changed.
+
 ## Models
 
 The user chooses the model, and it is downloaded from the [Ollama library](https://ollama.com/library). Qwen, Gemma 4 and GPT-OSS are published under Apache 2.0. The license of each model is on its page in the library.

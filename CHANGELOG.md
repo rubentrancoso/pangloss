@@ -4,6 +4,12 @@
 
 ## English
 
+### 0.3.5
+
+- **Share your speed without an account.** **Share**, in the performance window, now opens a Google form already filled in. You check it and click Submit; nothing is sent on its own. The answers go into a public table, updated once a day.
+- **Only country and city are optional.** Pangloss fills them in when Windows can tell, and you can correct them or leave them out. Your exact position never leaves the computer.
+- **More detail in the performance window.** It now also shows the memory type and modules, the model's bits and loading time, whether the computer is a laptop and plugged in, and the temperature and power limit of the graphics card during the test.
+
 ### 0.3.4
 
 - **One chat window.** Opening the chat when it is already open now brings that window to the front instead of opening a second one.
@@ -66,6 +72,12 @@
 
 ## Português
 
+### 0.3.5
+
+- **Compartilhar a velocidade sem conta.** **Compartilhar**, na janela de desempenho, agora abre um formulário do Google já preenchido. Você confere e clica em Enviar; nada é enviado sozinho. As respostas vão para uma tabela pública, atualizada uma vez por dia.
+- **Só país e cidade são opcionais.** O Pangloss os preenche quando o Windows sabe informar, e você pode corrigir ou não informar. A sua posição exata nunca sai do computador.
+- **Mais detalhes na janela de desempenho.** Ela agora mostra também o tipo de memória e os pentes, os bits e o tempo de carregamento do modelo, se o computador é notebook e está na tomada, e a temperatura e o limite de energia da placa de vídeo durante o teste.
+
 ### 0.3.4
 
 - **Uma janela de conversa só.** Abrir a conversa quando ela já está aberta agora traz essa janela para a frente, em vez de abrir uma segunda.
@@ -127,6 +139,12 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.5
+
+- **Geschwindigkeit ohne Konto teilen.** **Teilen** im Leistungsfenster öffnet jetzt ein schon ausgefülltes Google-Formular. Sie prüfen es und klicken auf Senden; von allein wird nichts gesendet. Die Antworten kommen in eine öffentliche Tabelle, die einmal am Tag aktualisiert wird.
+- **Nur Land und Stadt sind freiwillig.** Pangloss trägt sie ein, wenn Windows sie kennt; Sie können sie ändern oder weglassen. Ihre genaue Position verlässt den Computer nie.
+- **Mehr Details im Leistungsfenster.** Es zeigt jetzt auch Speichertyp und Module, die Bits und die Ladezeit des Modells, ob der Computer ein Notebook ist und am Netz hängt, sowie Temperatur und Leistungsgrenze der Grafikkarte während des Tests.
 
 ### 0.3.4
 

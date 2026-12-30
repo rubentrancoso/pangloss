@@ -115,7 +115,7 @@ Dasselbe Menü und das Fenster mit den Funktionen zeigen, ob die Grafikkarte ben
 
 **Langsame Antworten?** Pangloss misst das Modell am Ende der Installation und behält die schnellste Art, es auf Ihrem Computer auszuführen. Wenn Sie den Grafiktreiber aktualisiert, das Notebook ans Stromnetz angeschlossen oder Programme beendet haben, die die Karte belegten, wählen Sie **Erneut optimieren** im selben Menü. Das dauert einige Minuten, und der Chat ist währenddessen nicht verfügbar.
 
-**Wie schnell ist es?** Wählen Sie **Leistung anzeigen** im selben Menü. Dort sehen Sie die Tokens pro Sekunde und die Bauteile Ihres Computers, können erneut messen und das Bild kopieren. **Teilen** kopiert das Bild und öffnet die Seite mit den [Geschwindigkeitsergebnissen](https://github.com/rubentrancoso/pangloss/discussions/categories/speed-results); dort entscheiden Sie, ob Sie es veröffentlichen.
+**Wie schnell ist es?** Wählen Sie **Leistung anzeigen** im selben Menü. Dort sehen Sie die Tokens pro Sekunde und die Bauteile Ihres Computers, können erneut messen und das Bild kopieren. **Teilen** öffnet ein Google-Formular, in dem diese Werte schon eingetragen sind; gesendet wird es nur, wenn Sie auf Senden klicken, und Sie brauchen kein Konto. Land und Stadt sind freiwillig: Pangloss trägt sie, wenn möglich, aus den Windows-Einstellungen und dem Windows-Standort ein, und Ihre genaue Position verlässt den Computer nie. Die Tabelle mit den [Geschwindigkeitsergebnissen](SPEED-RESULTS.md) wird einmal am Tag aktualisiert.
 
 ## Kontakt
 
