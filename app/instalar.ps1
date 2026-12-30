@@ -8,6 +8,7 @@ param(
     [string]$Lingua,         # pt, en ou de; sem isto, a da instalação que já existe ou a do Windows
     [string]$Ensaio,         # só para testes: cache do uv já existente; não usa a internet
     [switch]$SemAtalhos,
+    [ValidateSet('', 'sim', 'nao')][string]$Ajudar,   # enviar dados técnicos para melhorar o programa; sem isto, fica como estava (desligado, se for a primeira vez)
     [switch]$Atualizar,      # versão nova por cima: mantém modelo e atalhos; no fim a IA fica ligada
     [switch]$Desfazer        # devolve a versão anterior de uma atualização que foi interrompida
 )
@@ -345,6 +346,7 @@ try {
         $c.modelo = $Modelo
         Add-Member -InputObject $c -NotePropertyName idioma -NotePropertyValue $Idioma -Force
     }
+    if ($Ajudar) { Add-Member -InputObject $c -NotePropertyName ajudar -NotePropertyValue ($Ajudar -eq 'sim') -Force }
     Write-Json $arquivoConfig $c
 
     Step-Etapa $(if ($baixado) { T 'etapa.modelo_conferir' } elseif ($ficha) { T 'etapa.modelo' $ficha.nome $ficha.gb } else { T 'etapa.modelo_outro' $Modelo })
@@ -407,6 +409,7 @@ try {
     }
     # O ícone ao lado do relógio, que também se registra para iniciar com o Windows.
     if (-not $SemAtalhos) { Start-Bandeja $Raiz }
+    if (-not $Ensaio) { [void](Start-Envio $Raiz) }
     if ($Progresso) { Write-Json $Progresso @{ etapa = $Etapas; etapas = $Etapas; texto = (T 'etapa.pronto'); pronto = $true; geral = 1; resultado = $resultado } }
     Write-Host (T 'instalar.pronto' $Raiz)
     exit 0

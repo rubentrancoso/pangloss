@@ -76,7 +76,11 @@ for (const linha of planilha.slice(1)) {
   const r = conferir(linha)
   if (typeof r === 'string') { recusadas[r] = (recusadas[r] ?? 0) + 1; continue }
   // O mesmo computador com o mesmo modelo aparece uma vez só, com a resposta mais nova.
-  aceitas.set([r.modelo, r.contexto, r.placa, r.processador, r.ram, r.computador, r.pais, r.cidade].join('|'), r)
+  // O envio automático não leva a cidade: ele atualiza a linha que já tem cidade, em vez de criar outra.
+  const maquina = [r.modelo, r.contexto, r.placa, r.processador, r.ram, r.computador, r.pais].join('|')
+  if (r.cidade) aceitas.delete(`${maquina}|`)
+  else r.cidade = [...aceitas].findLast(([chave, a]) => a.cidade && chave === `${maquina}|${a.cidade}`)?.[1].cidade
+  aceitas.set(`${maquina}|${r.cidade ?? ''}`, r)
 }
 
 const milhar = (n) => n?.toLocaleString('en-US')

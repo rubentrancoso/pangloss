@@ -23,7 +23,7 @@ $script:primeira = -not (Read-Json (Join-Path $dados 'config.json')).escolhido
 
 $funcoes = 'busca', 'navegador', 'arquivos', 'drive', 'gmail', 'terminal'
 
-$j = New-Object Windows.Forms.Form -Property @{ Text = $NomeProduto; ClientSize = '540,652'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
+$j = New-Object Windows.Forms.Form -Property @{ Text = $NomeProduto; ClientSize = '540,658'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
 function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $j.Controls.Add($o); $o }
 $estado = Add-Peca Label @{ Text = (T 'painel.conferindo'); Location = '20,18'; Size = '500,28'; Font = (New-Object Drawing.Font 'Segoe UI Semibold', 13) }
 $conversar = Add-Peca Button @{ Text = (T 'painel.abrir'); Location = '20,52'; Size = '240,40' }
@@ -44,11 +44,14 @@ $combo = Add-Peca ComboBox @{ Location = '88,418'; Size = '432,28'; DropDownStyl
 # O que o modelo escolhido oferece e o que ele custa neste computador.
 $vale = Add-Peca Label @{ Location = '20,452'; Size = '500,22'; AutoEllipsis = $true }
 $custa = Add-Peca Label @{ Location = '20,474'; Size = '500,34'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
-$placa = Add-Peca Label @{ Location = '20,516'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
-$ritmo = Add-Peca Label @{ Location = '20,536'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = $placa.Font }
-$aplicar = Add-Peca Button @{ Text = (T 'painel.salvar'); Location = '20,566'; Size = '240,34' }
-$fala = Add-Peca Label @{ Location = '20,608'; Size = '500,36'; ForeColor = 'DimGray' }
-$tirar = Add-Peca LinkLabel @{ Text = (T 'janela.desinstalar'); Location = '370,572'; Size = '150,24'; TextAlign = 'MiddleRight' }
+$placa = Add-Peca Label @{ Location = '20,510'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
+$ritmo = Add-Peca Label @{ Location = '20,530'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = $placa.Font }
+$ajudar = Add-Peca CheckBox @{ Text = (T 'ajudar.caixa'); Location = '24,554'; Size = '366,24' }
+$oque = Add-Peca LinkLabel @{ Text = (T 'ajudar.link'); Location = '390,555'; Size = '130,22'; TextAlign = 'MiddleRight' }
+$oque.Add_LinkClicked({ Show-Ajudar $j })
+$aplicar = Add-Peca Button @{ Text = (T 'painel.salvar'); Location = '20,584'; Size = '240,34' }
+$fala = Add-Peca Label @{ Location = '20,622'; Size = '500,34'; ForeColor = 'DimGray' }
+$tirar = Add-Peca LinkLabel @{ Text = (T 'janela.desinstalar'); Location = '370,590'; Size = '150,24'; TextAlign = 'MiddleRight' }
 
 function Show-Momento {
     # Na primeira vez não há como abrir a conversa sem antes salvar as funções.
@@ -59,7 +62,7 @@ function Show-Momento {
 }
 Show-Momento
 
-function Set-Livre([bool]$Sim) { foreach ($c in @($conversar, $parar, $aplicar, $combo, $senha, $tirar) + $caixas.Values) { $c.Enabled = $Sim } }
+function Set-Livre([bool]$Sim) { foreach ($c in @($conversar, $parar, $aplicar, $combo, $senha, $tirar, $ajudar) + $caixas.Values) { $c.Enabled = $Sim } }
 function Start-Tarefa([string[]]$Lista, [string]$Texto, [scriptblock]$Depois) {
     Set-Livre $false
     $fala.Text = $Texto
@@ -69,6 +72,7 @@ function Start-Tarefa([string[]]$Lista, [string]$Texto, [scriptblock]$Depois) {
 }
 function Show-Config($c) {
     foreach ($f in $funcoes) { $caixas[$f].Checked = [bool]$c.funcoes.$f }
+    $ajudar.Checked = [bool]$c.ajudar
     # Refeito a cada vez: uma medição nova muda as velocidades e a recomendação.
     $script:modeloAtual = $c.modelo
     $script:modelos = @(Add-ModeloAtual $modelos $c.modelo)
@@ -121,8 +125,9 @@ function Open-Tudo {
 }
 function Save-Escolhas {
     Start-Tarefa @('configurar', $script:arquivoNovo) (T 'painel.salvando') {
-        if (-not $script:primeira) { Update-Estado; return }
-        Start-Tarefa @('iniciar') (T 'painel.ligando') { Open-Conversa $Raiz; $script:tarefa = $null; $j.Close() }
+        # Quem acabou de permitir já manda o primeiro envio. Na primeira vez, só depois de a IA estar ligada.
+        if (-not $script:primeira) { if ($script:permitiu) { [void](Start-Envio $Raiz) }; Update-Estado; return }
+        Start-Tarefa @('iniciar') (T 'painel.ligando') { if ($script:permitiu) { [void](Start-Envio $Raiz) }; Open-Conversa $Raiz; $script:tarefa = $null; $j.Close() }
     }
 }
 function Find-Drive {
@@ -186,13 +191,14 @@ $caixas.drive.Add_Click({
     $caixas.drive.Checked = $false
 })
 $aplicar.Add_Click({
-    $novo = @{ funcoes = @{}; modelo = $modelos[$combo.SelectedIndex].id }
+    $novo = @{ funcoes = @{}; modelo = $modelos[$combo.SelectedIndex].id; ajudar = $ajudar.Checked }
     foreach ($f in $funcoes) { $novo.funcoes[$f] = $caixas[$f].Checked }
     if ($script:pastaDrive) { $novo.pasta_drive = $script:pastaDrive }
     $script:arquivoNovo = Join-Path $dados 'mudancas.json'
     Write-Json $script:arquivoNovo $novo
-    $atual = (Read-Json (Join-Path $dados 'config.json')).modelo
-    if ($novo.modelo -ne $atual) {
+    $atual = Read-Json (Join-Path $dados 'config.json')
+    $script:permitiu = $novo.ajudar -and -not $atual.ajudar
+    if ($novo.modelo -ne $atual.modelo) {
         Remove-Item -LiteralPath $andamento -ErrorAction SilentlyContinue
         Start-Tarefa @('baixar-modelo', $andamento, $novo.modelo) (T 'painel.preparando') {
             Start-Tarefa @('otimizar', $modelos[$combo.SelectedIndex].id, '--se-precisar') (T 'painel.otimizando') { Save-Escolhas }

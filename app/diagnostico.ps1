@@ -1,5 +1,6 @@
 ﻿# Mostra o diagnóstico do computador e da última subida, e abre o e-mail já endereçado ao desenvolvedor. Nada é enviado por aqui.
 . (Join-Path $PSScriptRoot 'comum.ps1')
+. (Join-Path $PSScriptRoot 'medidas.ps1')
 Initialize-Janelas
 $Raiz = Split-Path $PSScriptRoot
 Set-Idioma '' $Raiz
@@ -12,37 +13,6 @@ if (-not $primeiro) {
     exit 0
 }
 
-function Get-Resumo {
-    # Em inglês, como o resto do diagnóstico. Cada parte que falhar fica de fora, sem derrubar as outras.
-    try { $s = Get-CimInstance Win32_OperatingSystem; "Windows: $($s.Caption.Trim()) $($s.Version)" } catch {}
-    try { "Processor: $((Get-CimInstance Win32_Processor | Select-Object -First 1).Name.Trim())" } catch {}
-    try { "Memory: $((Get-Maquina).Ram) GB, $([math]::Round($s.FreePhysicalMemory / 1MB)) GB free" } catch {}
-    try {
-        # Pelo registro do Windows, porque o caminho habitual (Win32_VideoController) não passa de 4 GB de memória.
-        $placas = foreach ($v in Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue) {
-            $m = $v.'HardwareInformation.qwMemorySize'
-            if ($v.DriverDesc) { "Graphics: $($v.DriverDesc), $(if ($m -is [long] -or $m -is [uint64]) { "$([math]::Round($m / 1GB)) GB, " })driver $($v.DriverVersion)" }
-        }
-        $placas | Select-Object -Unique
-    } catch {}
-}
-function Hide-Pessoal([string]$Texto) {
-    # Para quando o servicos.py, que limpa o próprio texto, nem conseguiu rodar.
-    foreach ($par in @(@($Raiz, '<pangloss>'), @($env:USERPROFILE, '<home>'), @($env:USERNAME, '<user>'), @($env:COMPUTERNAME, '<computer>'))) {
-        if ($par[0]) { $Texto = $Texto -replace [regex]::Escape($par[0]), $par[1] }
-    }
-    $Texto = $Texto -replace '(?i)[a-z]:[\\/]+users[\\/]+[^\\/\r\n"'']+', '<home>'
-    $Texto = $Texto -replace '<home>[\\/]+(?!AppData)[^"''\r\n]*', '<home>\...'
-    $Texto -replace '[\w.+-]+@[\w-]+\.[\w.-]+', '<e-mail>'
-}
-function Get-SemServicos([string]$Motivo) {
-    "Pangloss $versao, $Idioma"
-    'servicos.py did not run: ' + (Hide-Pessoal $Motivo.Trim())
-    foreach ($a in 'servicos.log', 'instalacao.log') {
-        $c = Join-Path $Raiz "registro\$a"
-        if (Test-Path -LiteralPath $c) { ''; "[$a]"; Get-Content -LiteralPath $c -Tail 12 -Encoding UTF8 | ForEach-Object { Hide-Pessoal $_ } }
-    }
-}
 function Get-Endereco([string]$Inicio, [string]$Corpo) {
     # O Windows recusa endereços com mais de 2083 letras. O que não couber vai para a área de transferência, para a pessoa colar.
     $limite = 2000 - $Inicio.Length
@@ -88,10 +58,7 @@ $relogio.Add_Tick({
     $relogio.Stop()
     $p = $script:tarefa
     $servicos = if ($p -and -not $p.ExitCode) { $p.Saida.Result.Trim() -split "`r?`n" } else { Get-SemServicos $(if ($p) { $p.Erro.Result } else { $script:motivo }) }
-    # O que mais importa vem antes: é a parte que sempre cabe no e-mail.
-    $quebra = [array]::IndexOf(@($servicos), '')
-    if ($quebra -lt 0) { $quebra = @($servicos).Count }
-    $linhas = @((T 'diag.oque'), '', '') + @($servicos | Select-Object -First $quebra) + @(Get-Resumo) + @($servicos | Select-Object -Skip $quebra)
+    $linhas = @((T 'diag.oque'), '', '') + @(Join-Diagnostico @($servicos))
     $texto.Text = $linhas -join "`r`n"
     $explica.Text = T 'diag.explica'
     $texto.ReadOnly = $false

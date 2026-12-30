@@ -33,7 +33,7 @@ if ($atualizar) {
 $script:medido = ''
 $script:momento = $(if ($atualizar) { 'escolher' } else { 'inicio' })   # escolher (só ao atualizar), inicio, parou ou feito: decide o que está escrito nos botões
 
-$j = New-Object Windows.Forms.Form -Property @{ ClientSize = '560,562'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
+$j = New-Object Windows.Forms.Form -Property @{ ClientSize = '560,588'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
 function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $j.Controls.Add($o); $o }
 $lingua = Add-Peca ComboBox @{ Location = '420,14'; Size = '120,28'; DropDownStyle = 'DropDownList' }
 foreach ($l in $Linguas.Values) { [void]$lingua.Items.Add($l) }
@@ -48,19 +48,23 @@ $resultado = Add-Peca Label @{ Location = '20,130'; Size = '520,200'; Visible = 
 $rotulo = Add-Peca Label @{ Location = '20,336'; Size = '520,22' }
 $pasta = Add-Peca TextBox @{ Text = $pastaInicial; Location = '20,360'; Size = '400,26' }
 $mudar = Add-Peca Button @{ Location = '430,358'; Size = '110,30' }
-$barra = Add-Peca ProgressBar @{ Location = '20,412'; Size = '520,18'; Maximum = 1000 }
-$fala = Add-Peca Label @{ Location = '20,436'; Size = '520,66' }
-$acao = Add-Peca Button @{ Location = '390,516'; Size = '150,34' }
-$sair = Add-Peca Button @{ Location = '240,516'; Size = '140,34' }
-$tirar = Add-Peca Button @{ Location = '20,516'; Size = '130,34' }
-$convite = Add-Peca LinkLabel @{ Location = '20,511'; Size = '215,44'; TextAlign = 'MiddleLeft'; Visible = $false }   # só no fim, no lugar do botão de desinstalar
+$ajudar = Add-Peca CheckBox @{ Location = '22,396'; Size = '388,24' }
+$oque = Add-Peca LinkLabel @{ Location = '410,397'; Size = '130,22'; TextAlign = 'MiddleRight' }
+$oque.Add_LinkClicked({ Show-Ajudar $j })
+$barra = Add-Peca ProgressBar @{ Location = '20,438'; Size = '520,18'; Maximum = 1000 }
+$fala = Add-Peca Label @{ Location = '20,462'; Size = '520,66' }
+$acao = Add-Peca Button @{ Location = '390,542'; Size = '150,34' }
+$sair = Add-Peca Button @{ Location = '240,542'; Size = '140,34' }
+$tirar = Add-Peca Button @{ Location = '20,542'; Size = '130,34' }
+$convite = Add-Peca LinkLabel @{ Location = '20,537'; Size = '215,44'; TextAlign = 'MiddleLeft'; Visible = $false }   # só no fim, no lugar do botão de desinstalar
 $convite.Add_LinkClicked({ Start-Process $Comunidade })
 if ($soTirar) {
     # Sem modelo, sem mudar de pasta e sem Instalar: o resto sobe para o lugar que sobrou.
-    $resumo.Visible = $lista.Visible = $sobre.Visible = $mudar.Visible = $acao.Visible = $false
+    $resumo.Visible = $lista.Visible = $sobre.Visible = $mudar.Visible = $acao.Visible = $ajudar.Visible = $oque.Visible = $false
     $pasta.ReadOnly = $true; $pasta.Width = 520
     $tirar.Bounds = $acao.Bounds
-    foreach ($p in $rotulo, $pasta, $barra, $fala, $sair, $tirar) { $p.Top -= 240 }
+    foreach ($p in $rotulo, $pasta) { $p.Top -= 240 }
+    foreach ($p in $barra, $fala, $sair, $tirar) { $p.Top -= 266 }
     $j.ClientSize = '560,322'
 }
 if ($atualizar) {
@@ -72,13 +76,15 @@ if ($atualizar) {
     [void]$lista.Columns.Add('', 98)
     $lista.Top = 146; $lista.Height = 226; $sobre.Top = 380; $sobre.Height = 24
     $barra.Top = 134
+    $ajudar.Top = 456; $ajudar.Width = 500; $oque.Top = 457; $oque.Left = 530
+    $ajudar.Checked = [bool]$configAntes.ajudar
 }
 function Set-Tela {
     # Ao atualizar, a mesma janela tem duas formas: a escolha e o andamento.
     $escolher = $script:momento -eq 'escolher'
-    $lista.Visible = $sobre.Visible = $escolher
+    $lista.Visible = $sobre.Visible = $ajudar.Visible = $oque.Visible = $escolher
     $barra.Visible = -not $escolher
-    $fala.Top, $fala.Height, $base = if ($escolher) { 406, 46, 464 } else { 160, 90, 262 }
+    $fala.Top, $fala.Height, $base = if ($escolher) { 406, 46, 490 } else { 160, 90, 262 }
     $j.ClientSize = "680,$($base + 48)"
     $sair.Top = $acao.Top = $base
     $acao.Left = 510
@@ -100,8 +106,10 @@ function Update-Pasta([switch]$SoTexto) {
     $tirar.Visible = $tem
     if ($tem -and -not $SoTexto) {
         # Quem já usava volta com o mesmo modelo.
-        $usado = [array]::IndexOf(@($modelos.id), [string](Read-Json (Join-Path $pasta.Text 'dados\config.json')).modelo)
+        $antes = Read-Json (Join-Path $pasta.Text 'dados\config.json')
+        $usado = [array]::IndexOf(@($modelos.id), [string]$antes.modelo)
         if ($usado -ge 0) { Select-Modelo $usado }
+        $ajudar.Checked = [bool]$antes.ajudar
     }
     $fala.Text = $(if ($soTirar) { T 'janela.tirar' } elseif ($tem) { T 'janela.ja_existe' } else { T 'janela.desligadas' })
 }
@@ -154,6 +162,7 @@ function Update-Atualizacao {
     }
 }
 function Update-Textos {
+    $ajudar.Text = T 'ajudar.caixa'; $oque.Text = T 'ajudar.link'
     if ($atualizar) { Update-Atualizacao; return }
     # Reescreve a janela inteira na língua escolhida.
     $j.Text = T $(if ($soTirar) { 'apagar.titulo' } else { 'janela.titulo' })
@@ -164,6 +173,7 @@ function Update-Textos {
     $resultado.Text = $script:medido
     $resultado.Visible = $script:momento -eq 'feito' -and $script:medido
     $lista.Visible = $sobre.Visible = -not $resultado.Visible -and -not $soTirar
+    $ajudar.Visible = $oque.Visible = -not $soTirar -and $script:momento -ne 'feito'
     $rotulo.Text = T 'janela.pasta'
     $mudar.Text = T 'janela.mudar'
     $tirar.Text = T 'janela.desinstalar'
@@ -194,7 +204,7 @@ $mudar.Add_Click({
     $d = New-Object Windows.Forms.FolderBrowserDialog -Property @{ Description = (T 'janela.escolher_pasta') }
     if ($d.ShowDialog() -eq 'OK') { $pasta.Text = $(if (Test-Instalacao $d.SelectedPath) { $d.SelectedPath } else { Join-Path $d.SelectedPath 'Pangloss' }) }
 })
-function Set-Livre([bool]$Sim) { $lingua.Enabled = $lista.Enabled = $pasta.Enabled = $mudar.Enabled = $acao.Enabled = $tirar.Enabled = $Sim }
+function Set-Livre([bool]$Sim) { $lingua.Enabled = $lista.Enabled = $pasta.Enabled = $mudar.Enabled = $acao.Enabled = $tirar.Enabled = $ajudar.Enabled = $Sim }
 function Stop-Motor {
     # O motor e o que ele abriu (download, extração) fazem parte desta instalação.
     if ($script:motor -and -not $script:motor.HasExited) { Start-Process "$env:SystemRoot\System32\taskkill.exe" "/PID $($script:motor.Id) /T /F" -WindowStyle Hidden -Wait }
@@ -215,7 +225,7 @@ function Start-Instalacao {
     $fala.Text = T 'janela.comecando'
     $script:comeco = Get-Date
     if ($atualizar) { $script:momento = 'inicio'; Update-Textos }
-    $como = @($(if ($atualizar) { '-Atualizar' }); '-Modelo'; $modelos[$script:escolha].id)
+    $como = @($(if ($atualizar) { '-Atualizar' }); '-Modelo'; $modelos[$script:escolha].id; '-Ajudar'; $(if ($ajudar.Checked) { 'sim' } else { 'nao' }))
     $script:motor = Start-Oculto $PowerShellExe (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'instalar.ps1'), '-Pasta', $pasta.Text, '-Progresso', $andamento, '-Lingua', $Idioma) + $como) $env:SystemRoot
     $relogio.Start()
 }
@@ -258,7 +268,7 @@ $acao.Add_Click({
         $j.Close(); return
     }
     # A troca de modelo pode ter sido o motivo da falha (falta de espaço, por exemplo): volta à escolha.
-    if ($atualizar -and $script:momento -eq 'parou' -and $modelos[$script:escolha].id -ne $modeloAtual) { $lista.Enabled = $true; $script:momento = 'escolher'; Update-Textos; return }
+    if ($atualizar -and $script:momento -eq 'parou' -and $modelos[$script:escolha].id -ne $modeloAtual) { $lista.Enabled = $ajudar.Enabled = $true; $script:momento = 'escolher'; Update-Textos; return }
     Start-Instalacao
 })
 $sair.Add_Click({ $j.Close() })

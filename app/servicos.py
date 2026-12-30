@@ -15,6 +15,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 APP, PROG, DADOS, CASA = RAIZ / 'app', RAIZ / 'programas', RAIZ / 'dados', RAIZ / 'casa'
 CONFIG, ESTADO, REGISTRO = DADOS / 'config.json', DADOS / 'processos.json', RAIZ / 'registro'
 # Existe enquanto o usuário quer a IA ligada: diz ao ícone perto do relógio o que conferir e religar.
+MEDIDA = DADOS / 'medida.json'   # a última medição pedida depois da otimização
 LIGADO = DADOS / 'ligado.json'
 sys.path.insert(0, str(APP))
 import otimizar  # noqa: E402
@@ -119,6 +120,7 @@ def config():
     c['funcoes'] = {f: bool(c.get('funcoes', {}).get(f, False)) for f in FUNCOES}
     c.setdefault('pasta_trabalho', str(Path.home() / 'Documents'))
     c.setdefault('pasta_drive', '')
+    c.setdefault('ajudar', False)   # enviar a medição e o diagnóstico: só com a permissão da pessoa
     if 'portas' not in c:
         # Se alguma porta já estiver em uso neste computador, desloca o conjunto todo.
         for salto in range(0, 1000, 100):
@@ -531,7 +533,7 @@ def final(nome, quantas, filtro=None, menos=None):
     return [x for x in linhas if x and (not filtro or re.search(filtro, x)) and not (menos and re.search(menos, x))][-quantas:]
 
 
-def diagnostico():
+def diagnostico(medir=True):
     """Resumo da última subida para o desenvolvedor. Vai para a tela; quem decide enviar é a pessoa.
 
     Não leva conversas, senhas nem nomes de arquivos. Do navegador, dos arquivos, do terminal e do Gmail só diz se estão de pé
@@ -562,7 +564,7 @@ def diagnostico():
     total, livre = otimizar.memoria()
     linhas.append(f'Power: {"battery" if na_bateria else "plugged in"}{", battery saver" if economia else ""}. '
                   f'Memory: {total:.0f} GB, {livre:.1f} free. Cores: {"/".join(map(str, otimizar.nucleos()))}')
-    if de_pe['ollama']:
+    if de_pe['ollama'] and medir:
         try:
             antes = carregado(c)
             m = otimizar.medir(lambda corpo, espera: gerar(c, corpo, espera), antes[0] if antes else c['modelo'], prazo=150)
@@ -575,6 +577,7 @@ def diagnostico():
         except (OSError, ValueError, KeyError) as e:
             corpo = e.read().decode('utf-8', 'replace') if isinstance(e, urllib.error.HTTPError) else ''
             linhas.append(f'Speed test failed: {type(e).__name__} {e} {corpo}'[:300])
+    if de_pe['ollama']:
         with contextlib.suppress(OSError, ValueError, KeyError):   # mesmo sem a velocidade, dá para saber onde o modelo ficou
             agora = carregado(c)
             linhas.append(f'Graphics card holds: {agora[1]}% of {agora[0]}' if agora else 'Graphics card holds: no model loaded')
@@ -603,6 +606,11 @@ def desempenho(medir):
     """Os números da janela de desempenho: os da última otimização ou, com `medir`, os de agora."""
     c = config()
     vale, o = otimizar.em_vigor(c), otimizar.feito(c)
+    # Uma medição pedida depois vale mais que a da otimização, enquanto o modelo e os ajustes forem os mesmos.
+    marca = [c['modelo'], vale['contexto'], otimizar.assinatura(), o['em'] if o else None]
+    ultima = ler(MEDIDA, {})
+    if ultima.get('marca') == marca:
+        o = ultima
     ficha = next((f for f in ler(APP / 'modelos.json', []) if f['id'] == c['modelo']), {})
     d = {'modelo': ficha.get('nome', c['modelo']), 'contexto': vale['contexto'], 'ligada': responde('ollama', c['portas']['ollama'])}
     if medir:
@@ -610,6 +618,14 @@ def desempenho(medir):
             raise Falha(t('desemp.desligado'))
         try:
             estava = carregado(c)
+            if estava and estava[0] == c['modelo'] and not (o or {}).get('carga'):
+                # Medições antigas não guardavam o tempo de carregar: tira o modelo da memória para medi-lo também.
+                with gerar(c, {'model': c['modelo'], 'keep_alive': 0}, 150) as r:
+                    r.read()
+                for _ in range(40):
+                    if not (estava := carregado(c)):
+                        break
+                    time.sleep(.25)
             m = otimizar.medir(lambda corpo, espera: gerar(c, corpo, espera), c['modelo'], prazo=150)
             agora = carregado(c)
         except (OSError, ValueError, KeyError) as e:
@@ -618,6 +634,8 @@ def desempenho(medir):
         # Se o modelo já estava na memória, o tempo de carregar que vale é o que foi medido antes.
         carga = (o or {}).get('carga') if estava and estava[0] == c['modelo'] else round(m['carga'], 1)
         o = {**m, **otimizar.condicoes(m), 'carga': carga, 'parte': agora[1] if agora else 0, 'viu': bool(placas()), 'em': time.strftime('%Y-%m-%d %H:%M')}
+        with contextlib.suppress(OSError):
+            gravar(MEDIDA, {**o, 'marca': marca})
     if o:
         d.update(resposta=otimizar.numero(o['resposta']), leitura=otimizar.numero(o['leitura']), em=o['em'],
                  onde=otimizar.onde(o['parte'], vale.get('modo'), o['viu']),
@@ -636,6 +654,8 @@ def parar(estado):
 def configurar(mudancas, estado):
     """Aplica as escolhas do painel e reinicia só o que depende delas."""
     c = config()
+    permissao = c['ajudar']
+    c['ajudar'] = bool(mudancas.get('ajudar', permissao))   # antes da comparação: mudar só isto não reinicia nada
     antes = json.dumps(c, sort_keys=True)
     voltar = json.loads(antes)
     estava = vivo(estado.get('webui'))
@@ -651,7 +671,7 @@ def configurar(mudancas, estado):
         raise Falha(t('servico.pasta_drive'))
     mudou = json.dumps(c, sort_keys=True) != antes
     c['escolhido'] = True   # a conversa só abre depois que o usuário salvou as funções uma vez
-    if mudou or not escolheu:
+    if mudou or not escolheu or c['ajudar'] != permissao:
         gravar(CONFIG, c)
     if not mudou:
         return
@@ -755,7 +775,7 @@ def main(args):
         print(frase_placa(config(), 'curta' in args))
         return 0
     if acao == 'diagnostico':
-        print(diagnostico())
+        print(diagnostico('sem-medir' not in args))
         return 0
     if acao == 'desempenho':
         print(json.dumps(desempenho('medir' in args)))

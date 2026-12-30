@@ -4,6 +4,11 @@
 
 ## English
 
+### 0.3.6
+
+- **Help improve Pangloss, if you want to.** The installer and **Choose features** have a new box, unticked. With it, Pangloss sends the speed measurement to the public table and the diagnosis to the developer only, at most once a day or when the version, the model or the context changes. Chats, passwords, file names and your city are never sent.
+- **Old measurements are completed.** If a saved measurement comes from an older version and lacks details, the performance window measures again on its own.
+
 ### 0.3.5
 
 - **Share your speed without an account.** **Share**, in the performance window, now opens a Google form already filled in. You check it and click Submit; nothing is sent on its own. The answers go into a public table, updated once a day.
@@ -72,6 +77,11 @@
 
 ## Português
 
+### 0.3.6
+
+- **Ajudar a melhorar o Pangloss, se você quiser.** O instalador e **Escolher funções** têm uma caixa nova, desmarcada. Com ela, o Pangloss envia a medição de velocidade para a tabela pública e o diagnóstico só para o desenvolvedor, no máximo uma vez por dia ou quando mudar a versão, o modelo ou o contexto. Nunca vão conversas, senhas, nomes de arquivos nem a sua cidade.
+- **Medições antigas são completadas.** Se a medição guardada é de uma versão anterior e faltam dados, a janela de desempenho mede de novo sozinha.
+
 ### 0.3.5
 
 - **Compartilhar a velocidade sem conta.** **Compartilhar**, na janela de desempenho, agora abre um formulário do Google já preenchido. Você confere e clica em Enviar; nada é enviado sozinho. As respostas vão para uma tabela pública, atualizada uma vez por dia.
@@ -139,6 +149,11 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.6
+
+- **Pangloss verbessern helfen, wenn Sie möchten.** Das Installationsprogramm und **Funktionen wählen** haben ein neues Kästchen ohne Häkchen. Mit Häkchen sendet Pangloss die Geschwindigkeitsmessung an die öffentliche Tabelle und die Diagnose nur an den Entwickler, höchstens einmal am Tag oder wenn sich Version, Modell oder Kontext ändern. Gespräche, Passwörter, Dateinamen und Ihre Stadt werden nie gesendet.
+- **Alte Messungen werden ergänzt.** Stammt eine gespeicherte Messung aus einer älteren Version und fehlen Angaben, misst das Leistungsfenster von selbst neu.
 
 ### 0.3.5
 

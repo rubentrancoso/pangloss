@@ -8,7 +8,6 @@ $Perguntas = @{
     windows = 1920150094; pais = 1504346603; cidade = 1980073543; versao = 244209961
 }
 $NaoInformado = 'not informed'   # país e cidade que a pessoa preferiu não dar; a tabela é pública e em inglês
-$SemMedida = 'not available'     # o que este computador não deixou medir
 $Invariante = [Globalization.CultureInfo]::InvariantCulture
 Add-Type -Namespace Pangloss -Name Paises -MemberDefinition '[DllImport("icu.dll")] public static extern int uloc_getDisplayCountry([MarshalAs(UnmanagedType.LPStr)] string pais, [MarshalAs(UnmanagedType.LPStr)] string lingua, [MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder nome, int tamanho, ref int erro);'
 
@@ -59,19 +58,21 @@ function Find-Cidade([double]$Lat, [double]$Lon) {
     if ($melhor) { [pscustomobject]@{ Pais = $melhor[0]; Nome = $(if ($longe -le 40) { $melhor[1] }) } }
 }
 
-function Get-Endereco($Valores) {
-    # O link do formulário já preenchido. Valores: nome da pergunta -> texto.
+function Get-Corpo($Valores) {
+    # As respostas como o formulário as recebe. Valores: nome da pergunta -> texto.
     $partes = foreach ($n in $Valores.Keys) {
         $v = [string]$Valores[$n]
         "entry.$($Perguntas[$n])=$([Uri]::EscapeDataString($v.Substring(0, [math]::Min(60, $v.Length))))"
     }
-    "$Formulario`?usp=pp_url&$($partes -join '&')"
+    $partes -join '&'
 }
+function Get-Endereco($Valores) { "$Formulario`?usp=pp_url&$(Get-Corpo $Valores)" }   # o link do formulário já preenchido
 
-function Show-Compartilhar($Dono, $Linhas) {
-    # Linhas: Rotulo, Texto (o que a pessoa lê) e Valores (o que vai para o formulário). Só país e cidade são opcionais.
+function Show-Compartilhar($Dono, $Dados) {
+    # Dados: a medição que está na janela. Só país e cidade são opcionais.
     # Devolve o link, ou nada se a pessoa desistiu.
-    $alto = 252 + 28 * @($Linhas).Count
+    $Linhas = @(Get-Linhas $Dados)
+    $alto = 252 + 28 * $Linhas.Count
     $d = New-Object Windows.Forms.Form -Property @{ Text = (T 'compart.titulo'); ClientSize = "640,$alto"; StartPosition = 'CenterParent'; FormBorderStyle = 'FixedDialog'; MaximizeBox = $false; MinimizeBox = $false; ShowInTaskbar = $false; Font = $Dono.Font; BackColor = 'White'; Icon = (Get-Icone) }
     [void](Add-Peca $d Label @{ Text = (T 'compart.explica'); Location = '24,14'; Size = '592,62' })
     $y = 82
@@ -170,9 +171,7 @@ function Show-Compartilhar($Dono, $Linhas) {
     $d.Add_FormClosing({ & $parar })
 
     $abrir.Add_Click({
-        $v = @{}
-        foreach ($n in $Perguntas.Keys) { $v[$n] = $SemMedida }
-        foreach ($l in $Linhas) { foreach ($n in $l.Valores.Keys) { if ("$($l.Valores[$n])") { $v[$n] = $l.Valores[$n] } } }
+        $v = Get-Respostas $Dados
         $v.pais = $v.cidade = $NaoInformado
         if (-not $semPais.Checked) {
             if (-not $pais.SelectedItem) { [void](Show-Caixa (T 'compart.falta_pais') -Dono $d); $pais.Focus(); return }

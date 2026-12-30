@@ -1,5 +1,6 @@
-﻿# Mostra a velocidade da IA e as peças do computador em um quadro limpo, bom para copiar e publicar. Nada é enviado por aqui: quem publica é a pessoa.
+﻿# Mostra a velocidade da IA e as peças do computador em um quadro limpo, bom para copiar e publicar. Quem compartilha é a pessoa; com a permissão dela, cada medição nova também é enviada (enviar.ps1).
 . (Join-Path $PSScriptRoot 'comum.ps1')
+. (Join-Path $PSScriptRoot 'medidas.ps1')
 . (Join-Path $PSScriptRoot 'compartilhar.ps1')
 Initialize-Janelas
 $Raiz = Split-Path $PSScriptRoot
@@ -10,43 +11,6 @@ if (-not $primeiro) {
     $outro = Get-ProcessosDaPasta $Raiz | Where-Object { $_.CommandLine -like '*\desempenho.ps1*' -and $_.ProcessId -ne $PID } | Select-Object -First 1
     if ($outro) { [void](New-Object -ComObject WScript.Shell).AppActivate([int]$outro.ProcessId) }
     exit 0
-}
-
-function Get-Pecas {
-    # Cada peça que não puder ser lida fica de fora, sem derrubar as outras. $script:peca guarda os mesmos dados soltos, para compartilhar.
-    $script:peca = @{}
-    try {
-        # As placas que estão no computador agora. As virtuais, de tela remota, não ficam em PCI.
-        $registro = @(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue)
-        $placas = foreach ($v in Get-CimInstance Win32_VideoController | Where-Object { $_.PNPDeviceID -like 'PCI\*' }) {
-            $m = ($registro | Where-Object { $_.DriverDesc -eq $v.Name } | Select-Object -First 1).'HardwareInformation.qwMemorySize'
-            $driver = $v.DriverVersion
-            if ($v.Name -match 'NVIDIA' -and ($driver -replace '\.') -match '(\d{3})(\d\d)$') { $driver = "$($Matches[1]).$($Matches[2])" }   # como a NVIDIA o chama
-            $gb = if ($m -is [long] -or $m -is [uint64]) { [math]::Round($m / 1GB) } else { 0 }
-            [pscustomobject]@{ Nome = $v.Name; Gb = $gb; Texto = "$($v.Name)$(if ($gb) { ", $gb GB" }), driver $driver" }
-        }
-        $placas = @($placas | Sort-Object Gb -Descending)
-        if ($placas) { $script:peca.placa = $placas[0].Nome; $script:peca.placaGb = $(if ($placas[0].Gb) { $placas[0].Gb }) }
-        $placas | Select-Object -First 2 | ForEach-Object { , @((T 'desemp.placa'), $_.Texto) }
-    } catch {}
-    try {
-        $p = @(Get-CimInstance Win32_Processor)
-        $nome = ($p[0].Name -replace '\((R|TM)\)' -replace '\s+CPU\b|\s+@.*' -replace '\s+', ' ').Trim()
-        $script:peca.processador = $nome
-        , @((T 'desemp.processador'), "$nome, $(T 'desemp.nucleos' ($p | Measure-Object NumberOfCores -Sum).Sum ($p | Measure-Object NumberOfLogicalProcessors -Sum).Sum)")
-    } catch {}
-    try {
-        $pentes = @(Get-CimInstance Win32_PhysicalMemory)
-        $mhz = ($pentes | Measure-Object ConfiguredClockSpeed -Minimum).Minimum
-        $tipo = @{ 20 = 'DDR'; 21 = 'DDR2'; 24 = 'DDR3'; 26 = 'DDR4'; 27 = 'LPDDR'; 28 = 'LPDDR2'; 29 = 'LPDDR3'; 30 = 'LPDDR4'; 34 = 'DDR5'; 35 = 'LPDDR5' }[[int]$pentes[0].SMBIOSMemoryType]
-        $soltos = @($pentes | Where-Object { $_.FormFactor -in 8, 12 }).Count   # a soldada na placa-mãe não tem pentes para contar
-        $script:peca.ram, $script:peca.ramTipo, $script:peca.ramMhz, $script:peca.ramPentes = (Get-Maquina).Ram, $tipo, $mhz, $(if ($soltos) { $soltos })
-        $partes = @("$($script:peca.ram) GB$(if ($tipo) { " $tipo" })") + $(if ($mhz) { "$mhz MHz" }) + $(if ($soltos -eq 1) { T 'desemp.pente' } elseif ($soltos) { T 'desemp.pentes' $soltos })
-        $script:peca.ramTexto = @($partes | Where-Object { $_ }) -join ', '
-        , @((T 'desemp.memoria'), $script:peca.ramTexto)
-    } catch {}
-    try { $script:peca.notebook = (Get-CimInstance Win32_ComputerSystem).PCSystemType -eq 2 } catch {}
-    try { $s = Get-CimInstance Win32_OperatingSystem; $script:peca.windows = "$($s.Caption -replace '^Microsoft ') ($($s.BuildNumber))"; , @('Windows', "$($s.Caption -replace '^Microsoft Windows ') ($($s.BuildNumber))") } catch {}
 }
 
 $versao = (Read-Json (Join-Path $PSScriptRoot 'versoes.json')).produto
@@ -65,42 +29,6 @@ $medir = Add-Peca $j Button @{ Text = (T 'desemp.medir'); Location = '24,578'; S
 $copiar = Add-Peca $j Button @{ Text = (T 'desemp.copiar'); Location = '225,578'; Size = '190,38'; Enabled = $false }
 $mostrar = Add-Peca $j Button @{ Text = (T 'desemp.compartilhar'); Location = '427,578'; Size = '189,38'; Enabled = $false }
 
-function Get-Condicoes($Cru) {
-    # O computador e como a placa estava durante o teste. Vazio no que não deu para saber.
-    $partes = @()
-    if ($null -ne $script:peca.notebook) { $partes += T $(if ($script:peca.notebook) { 'desemp.notebook' } else { 'desemp.mesa' }) }
-    if ($null -ne $Cru.bateria) { $partes += T $(if ($Cru.bateria) { 'desemp.bateria' } elseif ($Cru.economia) { 'desemp.economia' } else { 'desemp.tomada' }) }
-    $partes -join ', '
-    $partes = @()
-    if ($Cru.temperatura) { $partes += "$([math]::Round($Cru.temperatura)) °C" }
-    if ($Cru.watts) { $partes += T 'desemp.limite' ([math]::Round($Cru.watts)) }
-    if ($Cru.freio) { $partes += T 'desemp.freou' }
-    $partes -join ', '
-}
-function Format-Milhar($N) { ([long]$N).ToString('N0', $Cultura) }
-function Get-Linhas($D) {
-    # O que pode ir para a tabela pública, os mesmos números da janela. O que não foi medido não aparece aqui e vai como "not available".
-    $c, $p = $D.cru, $script:peca
-    $maquina, $estado = (Get-Condicoes $c)
-    $simNao = { param($x) if ($null -ne $x) { if ($x) { 'yes' } else { 'no' } } }
-    $nova = { param($Rotulo, $Texto, $Valores) if ($Texto) { @{ Rotulo = $Rotulo; Texto = $Texto; Valores = $Valores } } }
-    $versao = (Read-Json (Join-Path $PSScriptRoot 'versoes.json')).produto
-    & $nova (T 'desemp.modelo') "$($D.modelo)$(if ($c.bits) { ", $($c.bits) bits" })" @{ modelo = $D.modelo; bits = $c.bits }
-    & $nova (T 'compart.resposta') "$($D.resposta) tokens/s" @{ resposta = $c.resposta }
-    & $nova (T 'desemp.leitura') "$($D.leitura) tokens/s" @{ leitura = $c.leitura }
-    & $nova (T 'desemp.contexto') "$(Format-Milhar $D.contexto) tokens, $($c.parte)% $(T 'compart.naplaca')" @{ contexto = $D.contexto; parte = $c.parte }
-    & $nova (T 'compart.carga') $(if ($c.carga) { ([double]$c.carga).ToString('0.0', $Cultura) + ' s' }) @{ carga = $c.carga }
-    & $nova (T 'desemp.placa') $(if ($p.placa) { "$($p.placa)$(if ($p.placaGb) { ", $($p.placaGb) GB" })" }) @{ placa = $p.placa; placaGb = $p.placaGb }
-    & $nova (T 'desemp.teste') $estado @{ temperatura = $c.temperatura; watts = $c.watts; freio = (& $simNao $c.freio) }
-    & $nova (T 'desemp.processador') $p.processador @{ processador = $p.processador }
-    & $nova (T 'desemp.memoria') $p.ramTexto @{ ram = $p.ram; ramTipo = $p.ramTipo; ramMhz = $p.ramMhz; ramPentes = $p.ramPentes }
-    & $nova (T 'desemp.computador') $maquina @{
-        computador = $(if ($null -ne $p.notebook) { if ($p.notebook) { 'laptop' } else { 'desktop' } })
-        energia = $(if ($null -ne $c.bateria) { if ($c.bateria) { 'battery' } elseif ($c.economia) { 'battery saver' } else { 'plugged in' } })
-    }
-    & $nova 'Windows' $p.windows @{ windows = $p.windows }
-    & $nova $NomeProduto $versao @{ versao = $versao }
-}
 function Show-Numeros($D) {
     $mede = [bool]$D.resposta
     $numero.Text = $(if ($mede) { $D.resposta } else { '-' })
@@ -129,7 +57,8 @@ function Start-Leitura([string[]]$Lista) {
     try { $script:tarefa = Start-Servicos $Raiz $Lista } catch { $script:tarefa = $null }
     $relogio.Start()
 }
-$medir.Add_Click({ $fala.Text = T 'desemp.medindo'; Start-Leitura @('desempenho', 'medir') })
+function Start-Medicao { $script:mediu = $true; $fala.Text = T 'desemp.medindo'; Start-Leitura @('desempenho', 'medir') }
+$medir.Add_Click({ Start-Medicao })
 function Copy-Quadro {
     $foto = New-Object Drawing.Bitmap $quadro.Width, $quadro.Height
     try {
@@ -140,11 +69,12 @@ function Copy-Quadro {
 }
 $copiar.Add_Click({ if (Copy-Quadro) { $fala.Text = T 'desemp.copiado' } })
 $mostrar.Add_Click({
-    $link = Show-Compartilhar $j @(Get-Linhas $script:dados)
+    $link = Show-Compartilhar $j $script:dados
     if ($link) { $fala.Text = T 'desemp.compartilhado'; Start-Process $link }
 })
 
 $script:tarefa = $script:dados = $null
+$script:mediu = $false
 $relogio = New-Object Windows.Forms.Timer -Property @{ Interval = 250 }
 $relogio.Add_Tick({
     $p = $script:tarefa
@@ -154,7 +84,10 @@ $relogio.Add_Tick({
         if (-not $p -or $p.ExitCode) { throw 'falhou' }
         $script:dados = $p.Saida.Result | ConvertFrom-Json
         Show-Numeros $script:dados
+        # O que está guardado veio de uma versão antiga ou falta: mede de novo sozinho, uma vez só.
+        if (-not $script:mediu -and (Test-Incompleta $script:dados)) { Start-Medicao; return }
         $fala.Text = T $(if ($script:dados.ligada) { 'desemp.explica' } else { 'desemp.desligado' })
+        if ($script:mediu -and (Start-Envio $Raiz)) { $fala.Text = T 'desemp.ajudando' }
     } catch { $fala.Text = $(if ($p) { Get-Frase $p } else { T 'erro.inesperado_simples' }) }
     $medir.Enabled = $true
     $copiar.Enabled = [bool]$script:dados

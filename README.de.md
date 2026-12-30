@@ -111,6 +111,8 @@ Das Ergebnis liegt in `saida\PanglossSetup.exe`. Die Kommentare im Code und die 
 
 Klicken Sie mit der rechten Maustaste auf das Symbol neben der Uhr und wählen Sie **Diagnose senden**. Pangloss sammelt Angaben zum Computer, zur Grafikkarte und zum letzten Start und öffnet eine E-Mail, die schon an den Entwickler adressiert ist. Nichts wird von selbst gesendet: Sie lesen den Text, löschen, was Sie möchten, und klicken erst dann auf Senden. Gespräche und Passwörter sind nicht enthalten.
 
+**Pangloss verbessern helfen.** Im Installationsprogramm und im Fenster **Funktionen wählen** gibt es dafür ein Kästchen, das zunächst nicht angekreuzt ist. Mit Häkchen sendet Pangloss die Geschwindigkeitsmessung an die öffentliche Tabelle, mit Land und ohne Stadt, und die Diagnose nur an den Entwickler, höchstens einmal am Tag oder wenn sich Version, Modell oder Kontext ändern. Gespräche, Passwörter und Dateinamen werden nie gesendet. Zum Beenden entfernen Sie das Häkchen.
+
 Dasselbe Menü und das Fenster mit den Funktionen zeigen, ob die Grafikkarte benutzt wird.
 
 **Langsame Antworten?** Pangloss misst das Modell am Ende der Installation und behält die schnellste Art, es auf Ihrem Computer auszuführen. Wenn Sie den Grafiktreiber aktualisiert, das Notebook ans Stromnetz angeschlossen oder Programme beendet haben, die die Karte belegten, wählen Sie **Erneut optimieren** im selben Menü. Das dauert einige Minuten, und der Chat ist währenddessen nicht verfügbar.

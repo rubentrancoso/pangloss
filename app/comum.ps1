@@ -68,6 +68,14 @@ function Start-Painel([string]$Raiz) {
 }
 
 # O ícone ao lado do relógio. O nome é o mesmo montado em Bandeja.cs, um para cada pasta de instalação.
+function Start-Envio([string]$Raiz) {
+    # Só com a permissão da pessoa. Roda escondido e à parte: nada aqui espera por ele nem falha por causa dele.
+    if (-not (Read-Json (Join-Path $Raiz 'dados\config.json')).ajudar) { return $false }
+    try { Start-Process $PowerShellExe "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Raiz\app\enviar.ps1`"" -WorkingDirectory $env:SystemRoot -WindowStyle Hidden; $true } catch { $false }
+}
+
+function Show-Ajudar($Dono) { [void](Show-Caixa (T 'ajudar.explica') -Dono $Dono) }   # o que é enviado, para onde e o que nunca vai
+
 function Get-NomeBandeja([string]$Raiz) { 'Pangloss ' + $Raiz.TrimEnd('\').ToLowerInvariant().Replace('\', '/') }
 function Start-Bandeja([string]$Raiz) {
     $exe = Join-Path $Raiz 'app\Pangloss.exe'
