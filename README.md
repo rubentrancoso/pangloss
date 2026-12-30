@@ -111,13 +111,13 @@ The result is `saida\PanglossSetup.exe`. The code comments and the [maintenance 
 
 Right-click the icon next to the clock and choose **Send diagnostics**. Pangloss gathers details about the computer, the graphics card and the last start, and opens an e-mail already addressed to the developer. Nothing is sent by itself: you read the text, delete whatever you like and only then click Send. It contains no chats or passwords.
 
-**Help improve Pangloss.** The installer and the **Choose features** window have a box for this, and it starts unticked. If you tick it, Pangloss sends the speed measurement to the public table, with your country but not your city, and the diagnosis to the developer only, at most once a day or when the version, the model or the context changes. Chats, passwords and file names are never sent. To stop, untick the box.
+**Help improve Pangloss.** The installer and the **Choose features** window have a box for this, and it starts unticked. If you tick it, Pangloss sends the speed measurement to the public table, with your country only when it is certain and never your city, and the diagnosis to the developer only, at most once a day or when the version, the model or the context changes. Chats, passwords and file names are never sent. To stop, untick the box.
 
 The same menu and the features window show whether the graphics card is in use.
 
 **Slow answers?** Pangloss measures the model at the end of the installation and keeps the fastest way of running it on your computer. After you update the graphics driver, plug in the laptop or close whatever was using the card, choose **Optimize again** in the same menu. It takes a few minutes, and the chat is unavailable meanwhile.
 
-**How fast is it?** Choose **Show performance** in the same menu to see tokens per second and the parts of your computer, measure again and copy the image. **Share** opens a Google form already filled in with these numbers; it is only sent if you click Submit, and you need no account. Country and city are optional: Pangloss fills them in from the Windows settings and location when it can, and your exact position never leaves the computer. The [speed results](SPEED-RESULTS.md) table is updated once a day.
+**How fast is it?** Choose **Show performance** in the same menu to see tokens per second and the parts of your computer, measure again and copy the image. **Share** shows these numbers and, when you click Send, puts them straight into the public speed table; you need no account. Country and city are optional: Pangloss fills them in from the Windows location when it can, and your exact position never leaves the computer. The [speed results](SPEED-RESULTS.md) table is updated once a day.
 
 ## Contact
 

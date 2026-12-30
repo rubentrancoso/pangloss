@@ -111,13 +111,13 @@ O resultado fica em `saida\PanglossSetup.exe`. Veja também as [notas de manuten
 
 No ícone ao lado do relógio, clique com o botão direito em **Enviar diagnóstico**. O Pangloss reúne os dados do computador, da placa de vídeo e da última subida e abre um e-mail já endereçado ao desenvolvedor. Nada é enviado sozinho: você lê o texto, apaga o que quiser e só então clica em Enviar. Ele não leva conversas nem senhas.
 
-**Ajudar a melhorar o Pangloss.** O instalador e a janela **Escolher funções** têm uma caixa para isso, que vem desmarcada. Se você a marcar, o Pangloss envia a medição de velocidade para a tabela pública, com o país e sem a cidade, e o diagnóstico só para o desenvolvedor, no máximo uma vez por dia ou quando mudam a versão, o modelo ou o contexto. Nunca vão conversas, senhas nem nomes de arquivos. Para parar, desmarque a caixa.
+**Ajudar a melhorar o Pangloss.** O instalador e a janela **Escolher funções** têm uma caixa para isso, que vem desmarcada. Se você a marcar, o Pangloss envia a medição de velocidade para a tabela pública, com o país só quando ele é certo e nunca com a cidade, e o diagnóstico só para o desenvolvedor, no máximo uma vez por dia ou quando mudam a versão, o modelo ou o contexto. Nunca vão conversas, senhas nem nomes de arquivos. Para parar, desmarque a caixa.
 
 O mesmo menu e a janela de funções mostram se a placa de vídeo está em uso.
 
 **Respostas lentas?** O Pangloss mede o modelo no fim da instalação e guarda o jeito mais rápido de rodá-lo no seu computador. Depois de atualizar o driver da placa, ligar o notebook na tomada ou fechar o que ocupava a placa, escolha **Otimizar de novo** no mesmo menu. Leva alguns minutos, e a conversa fica fora do ar enquanto isso.
 
-**Qual é a velocidade?** Escolha **Ver desempenho** no mesmo menu para ver os tokens por segundo e as peças do seu computador, medir de novo e copiar a imagem. **Compartilhar** abre um formulário do Google já preenchido com esses números; ele só é enviado se você clicar em Enviar, e não precisa de conta. País e cidade são opcionais: o Pangloss os preenche pelas configurações e pela localização do Windows quando consegue, e a sua posição exata nunca sai do computador. A tabela de [resultados de velocidade](SPEED-RESULTS.md) é atualizada uma vez por dia.
+**Qual é a velocidade?** Escolha **Ver desempenho** no mesmo menu para ver os tokens por segundo e as peças do seu computador, medir de novo e copiar a imagem. **Compartilhar** mostra esses números e, ao clicar em Enviar, manda-os direto para a tabela pública de velocidades; não precisa de conta. País e cidade são opcionais: o Pangloss os preenche pela localização do Windows quando consegue, e a sua posição exata nunca sai do computador. A tabela de [resultados de velocidade](SPEED-RESULTS.md) é atualizada uma vez por dia.
 
 ## Contato
 

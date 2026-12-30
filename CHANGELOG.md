@@ -4,6 +4,12 @@
 
 ## English
 
+### 0.3.7
+
+- **Share sends directly.** Check the data, click **Send** and it is done: the browser no longer opens. If the internet fails, the window stays open and you can try again.
+- **The country is no longer guessed.** If you allowed sending technical data, version 0.3.6 used the country of the region chosen in Windows, which can be another country. Now the country only goes if you confirmed it in **Share** or if the Windows location, when already allowed, shows it.
+- **Share does not guess either.** When the location is unknown, the country starts empty, or with the one you confirmed last time.
+
 ### 0.3.6
 
 - **Help improve Pangloss, if you want to.** The installer and **Choose features** have a new box, unticked. With it, Pangloss sends the speed measurement to the public table and the diagnosis to the developer only, at most once a day or when the version, the model or the context changes. Chats, passwords, file names and your city are never sent.
@@ -77,6 +83,12 @@
 
 ## Português
 
+### 0.3.7
+
+- **Compartilhar envia direto.** Confira os dados, clique em **Enviar** e pronto: o navegador não abre mais. Se a internet falhar, a janela continua aberta e você pode tentar de novo.
+- **O país não é mais adivinhado.** Para quem permitiu o envio de dados técnicos, a versão 0.3.6 usava o país da região escolhida no Windows, que pode ser outro. Agora o país só vai se você o confirmou em **Compartilhar** ou se a localização do Windows, já permitida, o mostrar.
+- **Compartilhar também não adivinha.** Sem a localização, o país começa vazio, ou com o que você confirmou da última vez.
+
 ### 0.3.6
 
 - **Ajudar a melhorar o Pangloss, se você quiser.** O instalador e **Escolher funções** têm uma caixa nova, desmarcada. Com ela, o Pangloss envia a medição de velocidade para a tabela pública e o diagnóstico só para o desenvolvedor, no máximo uma vez por dia ou quando mudar a versão, o modelo ou o contexto. Nunca vão conversas, senhas, nomes de arquivos nem a sua cidade.
@@ -149,6 +161,12 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.7
+
+- **Teilen sendet direkt.** Angaben prüfen, auf **Senden** klicken, fertig: Der Browser öffnet sich nicht mehr. Klappt die Verbindung nicht, bleibt das Fenster offen und Sie können es noch einmal versuchen.
+- **Das Land wird nicht mehr geraten.** Wenn Sie das Senden technischer Daten erlaubt hatten, nahm Version 0.3.6 das Land der in Windows gewählten Region, und das kann ein anderes sein. Jetzt wird das Land nur gesendet, wenn Sie es unter **Teilen** bestätigt haben oder der bereits erlaubte Windows-Standort es zeigt.
+- **Auch Teilen rät nicht mehr.** Ist der Standort unbekannt, bleibt das Land zunächst leer oder zeigt das zuletzt bestätigte.
 
 ### 0.3.6
 

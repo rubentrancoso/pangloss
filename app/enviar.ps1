@@ -42,10 +42,10 @@ try {
     $medida = $null
     if ($d.resposta) {
         $medida = Get-Respostas $d
-        # Ninguém confere a tela aqui: vai só o país da região escolhida no Windows. A cidade, só pelo botão Compartilhar.
+        # Ninguém confere a tela aqui: o país só vai quando é certo. A cidade, só pelo botão Compartilhar.
         $medida.pais = $medida.cidade = $NaoInformado
-        $codigo = [string](Get-ItemProperty 'HKCU:\Control Panel\International\Geo' -ErrorAction SilentlyContinue).Name
-        if ($codigo -and (Get-Cidades).ContainsKey($codigo)) { $medida.pais = "$(Get-NomePais $codigo 'en') ($codigo)" }
+        $codigo = Get-PaisCerto
+        if ($codigo) { $medida.pais = "$(Get-NomePais $codigo 'en') ($codigo)" }
     }
     # A velocidade acabou de ser lida: o diagnóstico não precisa medir outra vez.
     $texto = (Join-Diagnostico ((Read-Servicos @('diagnostico', 'sem-medir')).Trim() -split "`r?`n")) -join "`n"
@@ -54,7 +54,7 @@ try {
 
     if (-not (Test-Permissao)) { exit 0 }   # a pessoa pode ter mudado de ideia durante a medição
     Send-Formulario $Relatorio "entry.$PerguntaRelatorio=$([Uri]::EscapeDataString($blob))"
-    if ($medida) { Send-Formulario ($Formulario -replace 'viewform$', 'formResponse') (Get-Corpo $medida) }
+    if ($medida) { Send-Formulario $Formulario (Get-Corpo $medida) }
     Write-Json $feito @{ marca = $marca; em = (Get-Date -Format 's') }
     Add-Nota "sent: report$(if ($medida) { ' and speed' })"
 } catch { Add-Nota (Hide-Pessoal "$_") }

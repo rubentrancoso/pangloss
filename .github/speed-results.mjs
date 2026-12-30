@@ -71,16 +71,23 @@ function conferir(linha) {
 const planilha = lerCsv(readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''))
 if (planilha[0]?.length !== CAMPOS.length || !planilha[0][1].startsWith('Modelo')) throw new Error('A planilha não veio como esperado. A tabela não foi mudada.')
 
-const aceitas = new Map(), recusadas = {}
+let aceitas = []
+const recusadas = {}
+const mesmaMaquina = (a, b) => ['modelo', 'contexto', 'placa', 'processador', 'ram', 'ramTipo', 'ramMhz', 'ramPentes', 'computador'].every((c) => a[c] === b[c])
+const mesmoLugar = (a, b) => a.pais === b.pais && a.cidade === b.cidade
+const cabeEm = (vago, certo) => !mesmoLugar(vago, certo) && (!vago.pais || (vago.pais === certo.pais && !vago.cidade))   // o mesmo lugar, dito com menos detalhe
 for (const linha of planilha.slice(1)) {
   const r = conferir(linha)
   if (typeof r === 'string') { recusadas[r] = (recusadas[r] ?? 0) + 1; continue }
   // O mesmo computador com o mesmo modelo aparece uma vez só, com a resposta mais nova.
-  // O envio automático não leva a cidade: ele atualiza a linha que já tem cidade, em vez de criar outra.
-  const maquina = [r.modelo, r.contexto, r.placa, r.processador, r.ram, r.computador, r.pais].join('|')
-  if (r.cidade) aceitas.delete(`${maquina}|`)
-  else r.cidade = [...aceitas].findLast(([chave, a]) => a.cidade && chave === `${maquina}|${a.cidade}`)?.[1].cidade
-  aceitas.set(`${maquina}|${r.cidade ?? ''}`, r)
+  // O envio automático não leva a cidade e nem sempre leva o país: ele atualiza a linha que já diz o lugar, em vez de criar outra.
+  // Havendo mais de uma linha possível, não se adivinha qual é.
+  const iguais = aceitas.filter((a) => mesmaMaquina(a, r))
+  let lugares = iguais.filter((a) => cabeEm(r, a))
+  lugares = lugares.filter((a) => !lugares.some((b) => cabeEm(a, b)))
+  if (lugares.length === 1) Object.assign(r, { pais: lugares[0].pais, cidade: lugares[0].cidade })
+  aceitas = aceitas.filter((a) => !iguais.includes(a) || !(mesmoLugar(a, r) || cabeEm(a, r)))
+  aceitas.push(r)
 }
 
 const milhar = (n) => n?.toLocaleString('en-US')
@@ -102,7 +109,7 @@ const COLUNAS = {
   Place: (r) => (r.pais ? junto(r.cidade, r.pais) : 'not informed'),
   Pangloss: (r) => junto(r.versao)
 }
-const tabela = [...aceitas.values()].sort((a, b) => modelos.indexOf(a.modelo) - modelos.indexOf(b.modelo) || b.resposta - a.resposta).slice(0, MAXIMO)
+const tabela = [...aceitas].sort((a, b) => modelos.indexOf(a.modelo) - modelos.indexOf(b.modelo) || b.resposta - a.resposta).slice(0, MAXIMO)
 const linhaDe = (celulas) => `| ${celulas.join(' | ')} |`
 writeFileSync(new URL('SPEED-RESULTS.md', raiz), `# Speed results
 

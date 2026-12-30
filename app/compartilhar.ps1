@@ -1,6 +1,6 @@
 ﻿# Tela "Compartilhar" da janela de desempenho: a pessoa confere, informa ou não o lugar e o navegador abre o formulário já preenchido.
 # Nada é enviado por aqui. A posição do computador só é comparada com a lista de cidades, aqui mesmo: não é guardada nem mostrada.
-$Formulario = 'https://docs.google.com/forms/d/e/1FAIpQLSdJlAYMJ2OeWef2bPVL5rVdPTj5c65TKrDDz9XEugF_P-NVnQ/viewform'
+$Formulario = 'https://docs.google.com/forms/d/e/1FAIpQLSdJlAYMJ2OeWef2bPVL5rVdPTj5c65TKrDDz9XEugF_P-NVnQ/formResponse'
 $Perguntas = @{
     modelo = 1854148231; resposta = 61809577; leitura = 1635801481; contexto = 1645990422; parte = 913155708; bits = 966986164; carga = 810049622
     placa = 2139269024; placaGb = 1968313718; watts = 1944894410; temperatura = 1923105417; freio = 297883658; processador = 185428774
@@ -40,6 +40,37 @@ function Get-Cidades {
     $script:Cidades
 }
 
+function Get-PaisEscolhido {
+    # O país que a pessoa confirmou em Compartilhar: '' se ela preferiu não informar, nada se ainda não escolheu.
+    $l = Read-Json (Join-Path (Split-Path $PSScriptRoot) 'dados\local.json')
+    if ($l -and $null -ne $l.pais -and ($l.pais -eq '' -or (Get-Cidades).ContainsKey([string]$l.pais))) { [string]$l.pais }
+}
+
+function Get-PaisCerto {
+    # Sem ninguém para conferir: a escolha da pessoa ou a localização do Windows. A região do Windows não serve: diz de onde são os formatos, não onde o computador está.
+    $escolhido = Get-PaisEscolhido
+    if ($null -ne $escolhido) { return $escolhido }
+    $permissao = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location'
+    foreach ($p in $permissao, "$permissao\NonPackaged") { if ((Get-ItemProperty $p -ErrorAction SilentlyContinue).Value -ne 'Allow') { return '' } }   # nunca se pede permissão por aqui
+    $vigia = $null
+    try {
+        Add-Type -AssemblyName System.Device
+        $vigia = New-Object System.Device.Location.GeoCoordinateWatcher ([System.Device.Location.GeoPositionAccuracy]::Default)
+        $vigia.Start($true)
+        $desde = [Diagnostics.Stopwatch]::StartNew()
+        while ($desde.Elapsed.TotalSeconds -lt 20 -and $vigia.Permission -ne 'Denied' -and $vigia.Status -ne 'Disabled') {
+            $onde = $vigia.Position.Location
+            if (-not $onde.IsUnknown -and $onde.HorizontalAccuracy -le 5000) {
+                $achada = Find-Cidade $onde.Latitude $onde.Longitude
+                if ($achada -and $achada.Nome) { return $achada.Pais }
+                return ''
+            }
+            Start-Sleep -Milliseconds 250
+        }
+    } catch {} finally { if ($vigia) { try { $vigia.Stop(); $vigia.Dispose() } catch {} } }
+    ''
+}
+
 function Find-Cidade([double]$Lat, [double]$Lon) {
     # A cidade em que o ponto está. Uma cidade grande alcança mais longe que uma pequena: por isso entra o raio de cada uma.
     $melhor, $menor, $longe = $null, [double]::MaxValue, 0
@@ -66,11 +97,10 @@ function Get-Corpo($Valores) {
     }
     $partes -join '&'
 }
-function Get-Endereco($Valores) { "$Formulario`?usp=pp_url&$(Get-Corpo $Valores)" }   # o link do formulário já preenchido
 
 function Show-Compartilhar($Dono, $Dados) {
     # Dados: a medição que está na janela. Só país e cidade são opcionais.
-    # Devolve o link, ou nada se a pessoa desistiu.
+    # Envia ao clicar em Enviar e devolve se foi enviado. Se falhar, a janela continua aberta para tentar de novo.
     $Linhas = @(Get-Linhas $Dados)
     $alto = 252 + 28 * $Linhas.Count
     $d = New-Object Windows.Forms.Form -Property @{ Text = (T 'compart.titulo'); ClientSize = "640,$alto"; StartPosition = 'CenterParent'; FormBorderStyle = 'FixedDialog'; MaximizeBox = $false; MinimizeBox = $false; ShowInTaskbar = $false; Font = $Dono.Font; BackColor = 'White'; Icon = (Get-Icone) }
@@ -94,7 +124,7 @@ function Show-Compartilhar($Dono, $Dados) {
         [void](Add-Peca $d Label @{ Text = $l.Texto; Location = "150,$($y + 2)"; Size = '466,24'; AutoEllipsis = $true })
         $y += 28
     }
-    $abrir = Add-Peca $d Button @{ Text = (T 'compart.abrir'); Location = "406,$($alto - 48)"; Size = '210,36' }
+    $abrir = Add-Peca $d Button @{ Text = (T 'compart.enviar'); Location = "406,$($alto - 48)"; Size = '210,36' }
     $desistir = Add-Peca $d Button @{ Text = (T 'botao.cancelar'); Location = "284,$($alto - 48)"; Size = '110,36'; DialogResult = 'Cancel' }
     $d.AcceptButton, $d.CancelButton = $abrir, $desistir
 
@@ -138,7 +168,8 @@ function Show-Compartilhar($Dono, $Dados) {
         & $parar
         $aviso.Text = T 'compart.escolha'
         if ($e.Mexeu) { return }
-        & $escolherPais ([string](Get-ItemProperty 'HKCU:\Control Panel\International\Geo' -ErrorAction SilentlyContinue).Name)   # a região escolhida no Windows
+        $antes = Get-PaisEscolhido
+        if ($antes) { & $escolherPais $antes }   # sem certeza, fica vazio e a pessoa escolhe
     }
     $espera = New-Object Windows.Forms.Timer -Property @{ Interval = 250 }
     $espera.Add_Tick({
@@ -168,7 +199,7 @@ function Show-Compartilhar($Dono, $Dados) {
             $espera.Start()
         } catch { & $semPosicao }
     })
-    $d.Add_FormClosing({ & $parar })
+    $d.Add_FormClosing({ & $parar; $correio.Stop(); if ($e.Carteiro) { $e.Carteiro.CancelAsync(); $e.Carteiro.Dispose() } })
 
     $abrir.Add_Click({
         $v = Get-Respostas $Dados
@@ -182,13 +213,38 @@ function Show-Compartilhar($Dono, $Dados) {
             if (-not $nome) { [void](Show-Caixa (T 'compart.falta_cidade') -Dono $d); $cidade.Focus(); return }
             $v.cidade = $nome
         }
-        $d.Tag = Get-Endereco $v
-        $d.Close()
+        try { Write-Json (Join-Path (Split-Path $PSScriptRoot) 'dados\local.json') @{ pais = $(if ($semPais.Checked) { '' } else { $pais.SelectedItem.Codigo }) } } catch {}   # vale para os envios automáticos
+        # Em segundo plano, para a janela não travar com a internet lenta.
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+            $e.Carteiro = New-Object Net.WebClient
+            $e.Carteiro.Headers['Content-Type'] = 'application/x-www-form-urlencoded'
+            $e.Carteiro.Headers['User-Agent'] = 'Mozilla/5.0 (Windows NT; Windows NT 10.0) WindowsPowerShell/5.1'   # a mesma do envio automático
+            $e.Envio = $e.Carteiro.UploadDataTaskAsync($Formulario, [Text.Encoding]::ASCII.GetBytes((Get-Corpo $v)))
+        } catch { $e.Envio = $null }
+        & $parar
+        $e.Desde = [Diagnostics.Stopwatch]::StartNew()
+        $livres.Clear()
+        foreach ($um in $pais, $cidade, $semPais, $semCidade, $abrir) { if ($um.Enabled) { $livres.Add($um); $um.Enabled = $false } }
+        $e.Aviso = $aviso.Text
+        $aviso.Text = T 'compart.enviando'
+        $correio.Start()
+    })
+    $livres = New-Object Collections.Generic.List[Windows.Forms.Control]
+    $correio = New-Object Windows.Forms.Timer -Property @{ Interval = 200 }
+    $correio.Add_Tick({
+        if ($e.Envio -and -not $e.Envio.IsCompleted -and $e.Desde.Elapsed.TotalSeconds -lt 45) { return }
+        $correio.Stop()
+        if ($e.Envio -and $e.Envio.Status -eq 'RanToCompletion') { $d.Tag = $true; $d.Close(); return }
+        if ($e.Carteiro) { $e.Carteiro.CancelAsync() }
+        foreach ($um in $livres) { $um.Enabled = $true }
+        $aviso.Text = $e.Aviso
+        [void](Show-Caixa (T 'compart.nao_enviou') -Dono $d -Aviso)
     })
     # Sem país não há de onde escolher a cidade.
     $semPais.Add_CheckedChanged({ if ($semPais.Checked) { $semCidade.Checked = $true }; $semCidade.Enabled = -not $semPais.Checked })
     [void]$d.ShowDialog($Dono)
-    $link = [string]$d.Tag
+    $foi = [bool]$d.Tag
     $d.Dispose()
-    if ($link) { $link }
+    $foi
 }

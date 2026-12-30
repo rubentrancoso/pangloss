@@ -69,8 +69,7 @@ function Copy-Quadro {
 }
 $copiar.Add_Click({ if (Copy-Quadro) { $fala.Text = T 'desemp.copiado' } })
 $mostrar.Add_Click({
-    $link = Show-Compartilhar $j $script:dados
-    if ($link) { $fala.Text = T 'desemp.compartilhado'; Start-Process $link }
+    if (Show-Compartilhar $j $script:dados) { $fala.Text = T 'desemp.compartilhado' }
 })
 
 $script:tarefa = $script:dados = $null
