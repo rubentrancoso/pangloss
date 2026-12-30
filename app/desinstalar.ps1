@@ -43,7 +43,7 @@ if ($registrada) { Remove-Item -Path $ChaveWindows -Recurse -Force }
 # 3. A pasta inteira, ou só o que é do programa.
 $dados = Join-Path $Raiz 'dados'
 # Só o que o programa criou sai. Qualquer outra coisa nesta pasta é do usuário e fica, mesmo com -Tudo.
-$nossos = @('app', 'programas', 'modelos', 'registro', 'cache', 'uninstall.exe' | ForEach-Object { Join-Path $Raiz $_ })
+$nossos = @('app', 'programas', 'modelos', 'registro', 'cache', 'antes', 'uninstall.exe' | ForEach-Object { Join-Path $Raiz $_ })
 if ($Tudo) {
     # Do navegador ficam só os arquivos baixados; as anotações dele (page-*, console-*) saem.
     $nossos += @(Get-ChildItem -LiteralPath $dados -Force -ErrorAction SilentlyContinue | Where-Object Name -ne 'navegador' | ForEach-Object FullName)

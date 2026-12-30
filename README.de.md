@@ -6,7 +6,7 @@ Eine künstliche Intelligenz, die auf Ihrem eigenen Windows-Computer läuft. Ein
 
 Pangloss verbindet kostenlose, fertige Programme ([Open WebUI](https://github.com/open-webui/open-webui), [Ollama](https://github.com/ollama/ollama), [Playwright MCP](https://github.com/microsoft/playwright-mcp) und [Windows-MCP](https://github.com/CursorTouch/Windows-MCP)) und richtet alles für Sie ein. Sie wählen ein Modell, legen fest, was die KI verwenden darf, und können loslegen.
 
-> **Version 0.1.0, noch ganz am Anfang.** Bisher wurde sie nur auf dem Computer des Entwicklers getestet. Wenn bei Ihnen etwas nicht klappt, [melden Sie es bitte hier](https://github.com/rubentrancoso/pangloss/issues).
+> **Version 0.1.1, noch ganz am Anfang.** Bisher wurde Pangloss nur auf zwei Computern getestet. Wenn bei Ihnen etwas nicht klappt, [melden Sie es bitte hier](https://github.com/rubentrancoso/pangloss/issues).
 
 ## Installieren
 
@@ -48,6 +48,14 @@ Get-FileHash .\PanglossSetup.exe
 
 Die Angabe zum Arbeitsspeicher ist eine Empfehlung, keine Messung. Das Installationsprogramm zeigt, wie gut jedes Modell auf Ihrem Computer laufen dürfte. Ein quantisiertes Modell ist komprimiert und braucht weniger Speicher, bei etwas geringerer Qualität.
 
+### Schnell oder gründlich
+
+Kann das Modell vor der Antwort nachdenken, erscheint es in der Modellliste des Chats mit mehreren Modi. Keiner davon lädt etwas zusätzlich herunter:
+
+- **Schnell** antwortet sofort, mit wenig oder ohne Nachdenken.
+- **Gründlich** denkt vor der Antwort nach. Das dauert länger und hilft bei schwierigen Aufgaben.
+- **Normal** erscheint nur bei Modellen, deren Denkaufwand sich einstellen lässt.
+
 ## Funktionen
 
 Anfangs ist alles ausgeschaltet. Sie schalten nur ein, was Sie möchten, und können es später über das Symbol neben der Uhr ändern.
@@ -68,6 +76,12 @@ Die Erlaubnis wird in jedem Chat beim ersten Mal abgefragt und gilt bis zu desse
 - **Dateien** und **Terminal** erreichen alles, worauf Sie selbst am Computer Zugriff haben, und können Dinge löschen. KI macht Fehler: Sichern Sie, was Ihnen wichtig ist.
 - Das Modell läuft auf Ihrem Computer, und Ihre Chats bleiben dort. **Internetsuche**, **Browser**, **Gmail** und **Google Drive** nutzen das Internet; was Sie darüber suchen, öffnen, senden oder speichern, verlässt Ihren Computer.
 - Google-Dokumente, -Tabellen und -Präsentationen sind im Drive-Ordner nur Verknüpfungen, die die KI nicht lesen kann. PDF-, Word-, Excel- und Textdateien funktionieren.
+
+## Aktualisieren
+
+Das Symbol neben der Uhr fragt alle 15 Minuten bei GitHub nach, ob es eine neue Version gibt. Ihre Daten werden dabei nicht übertragen. Gibt es eine, meldet es sich: Stimmen Sie zu, dann lädt Pangloss sie herunter, prüft die Datei und aktualisiert sich. Gespräche, Einstellungen und Modelle bleiben, wie sie sind. Geht unterwegs etwas schief, kommt die vorherige Version zurück.
+
+Version 0.1.0 kann das noch nicht. Laden Sie dafür das neue Installationsprogramm herunter und installieren Sie in denselben Ordner.
 
 ## Deinstallieren
 
@@ -90,6 +104,12 @@ Das Ergebnis liegt in `saida\PanglossSetup.exe`. Die Kommentare im Code und die 
 ## Der Name
 
 *Pangloss* kommt aus dem Griechischen und bedeutet „alle Sprachen“. So heißt auch der Lehrer in Voltaires *Candide*, der für alles eine Erklärung hat, selbst wenn er falschliegt. Eine gute Erinnerung für alle, die eine KI benutzen.
+
+## Wenn etwas nicht klappt
+
+Klicken Sie mit der rechten Maustaste auf das Symbol neben der Uhr und wählen Sie **Diagnose senden**. Pangloss sammelt Angaben zum Computer, zur Grafikkarte und zum letzten Start und öffnet eine E-Mail, die schon an den Entwickler adressiert ist. Nichts wird von selbst gesendet: Sie lesen den Text, löschen, was Sie möchten, und klicken erst dann auf Senden. Gespräche und Passwörter sind nicht enthalten.
+
+Dasselbe Menü und das Fenster mit den Funktionen zeigen, ob die Grafikkarte benutzt wird.
 
 ## Kontakt
 

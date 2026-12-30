@@ -14,6 +14,15 @@ $script:motor = $null
 
 Set-Idioma '' $pastaInicial
 $soTirar = $env:PANGLOSS_SO_TIRAR -eq '1' -and (Test-Instalacao $pastaInicial)   # aberto pelo uninstall.exe
+$atualizar = $env:PANGLOSS_ATUALIZAR -eq '1' -and (Test-Instalacao $pastaInicial)   # aberto pelo ícone ao lado do relógio
+Remove-Item Env:PANGLOSS_* -ErrorAction SilentlyContinue   # valem só para esta janela, não para o que ela abrir
+$versaoNova = (Read-Json (Join-Path $PSScriptRoot 'versoes.json')).produto
+function Test-PelaMetade { Test-Path -LiteralPath (Join-Path $pasta.Text 'antes\em-andamento') }   # a troca não terminou nem voltou atrás
+if ($atualizar) {
+    $primeira = $false
+    $unica = New-Object Threading.Mutex $true, ((Get-NomeBandeja $pastaInicial) + ' atualizar'), ([ref]$primeira)
+    if (-not $primeira) { return }
+}
 $script:momento = 'inicio'   # inicio, parou ou feito: decide o que está escrito nos botões
 
 $j = New-Object Windows.Forms.Form -Property @{ ClientSize = '560,562'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
@@ -42,6 +51,12 @@ if ($soTirar) {
     $tirar.Bounds = $acao.Bounds
     foreach ($p in $rotulo, $pasta, $barra, $fala, $sair, $tirar) { $p.Top -= 240 }
     $j.ClientSize = '560,322'
+}
+if ($atualizar) {
+    # Tudo já foi escolhido na instalação: só o andamento e um botão.
+    foreach ($p in $lingua, $lista, $sobre, $rotulo, $pasta, $mudar, $tirar, $acao) { $p.Visible = $false }
+    $barra.Top = 134; $fala.Top = 160; $fala.Height = 90; $sair.Bounds = $acao.Bounds; $sair.Top = 262; $acao.Top = 262; $acao.Left = 230
+    $j.ClientSize = '560,310'
 }
 $script:escolha = [array]::IndexOf(@($modelos.id), $sugerido)
 function Select-Modelo([int]$Qual) {
@@ -72,7 +87,18 @@ function Update-Modelo {
     $sobre.Text = "$($m.para.$Idioma) $(if ($pouca) { T 'janela.pouca_memoria' $m.ram })"
     $sobre.ForeColor = $(if ($pouca) { 'Firebrick' } else { 'DimGray' })
 }
+function Update-Atualizacao {
+    $j.Text = T 'atualizar.titulo' $versaoNova
+    $chamada.Text = T 'atualizar.titulo' $versaoNova
+    $falar.Text = T 'janela.contato'
+    $resumo.Text = T 'atualizar.resumo'
+    $sair.Text = T $(if ($script:momento -eq 'inicio') { 'botao.cancelar' } else { 'janela.fechar' })
+    $acao.Text = T 'botao.tentar'
+    $acao.Visible = $script:momento -eq 'parou'
+    if ($script:momento -eq 'feito') { $fala.Text = T 'atualizar.pronto' $versaoNova }
+}
 function Update-Textos {
+    if ($atualizar) { Update-Atualizacao; return }
     # Reescreve a janela inteira na língua escolhida.
     $j.Text = T $(if ($soTirar) { 'apagar.titulo' } else { 'janela.titulo' })
     $chamada.Text = T $(if ($soTirar) { 'apagar.titulo' } else { 'janela.chamada' })
@@ -102,9 +128,9 @@ function Update-Textos {
 }
 $lista.Add_SelectedIndexChanged({ Update-Modelo })
 $lista.Add_MouseUp({ if (-not $lista.SelectedIndices.Count) { Select-Modelo $script:escolha } })   # clique no vazio não desmarca
-$j.Add_Shown({ $lista.EnsureVisible($script:escolha) })
+$j.Add_Shown({ if ($atualizar) { $j.Activate(); Start-Instalacao } else { $lista.EnsureVisible($script:escolha) } })
 Update-Textos
-Update-Pasta
+if (-not $atualizar) { Update-Pasta }
 $pasta.Add_TextChanged({ $script:momento = 'inicio'; Update-Textos; Update-Pasta })
 $lingua.SelectedIndex = [array]::IndexOf(@($Linguas.Keys), $Idioma)
 $lingua.Add_SelectedIndexChanged({ Set-Idioma @($Linguas.Keys)[$lingua.SelectedIndex]; Update-Textos })
@@ -124,7 +150,9 @@ function Start-Instalacao {
     $barra.Value = 0
     $fala.Text = T 'janela.comecando'
     $script:comeco = Get-Date
-    $script:motor = Start-Oculto $PowerShellExe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'instalar.ps1'), '-Pasta', $pasta.Text, '-Modelo', $modelos[$script:escolha].id, '-Progresso', $andamento, '-Lingua', $Idioma) $env:SystemRoot
+    if ($atualizar) { $script:momento = 'inicio'; Update-Textos }
+    $como = if ($atualizar) { , '-Atualizar' } else { '-Modelo', $modelos[$script:escolha].id }
+    $script:motor = Start-Oculto $PowerShellExe (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'instalar.ps1'), '-Pasta', $pasta.Text, '-Progresso', $andamento, '-Lingua', $Idioma) + $como) $env:SystemRoot
     $relogio.Start()
 }
 $relogio = New-Object Windows.Forms.Timer -Property @{ Interval = 500 }
@@ -150,7 +178,13 @@ $relogio.Add_Tick({
     $script:momento = 'parou'
     Update-Textos
     $motivo = if ($a.erro) { $a.erro } elseif ($a) { T 'erro.inesperado_simples' } else { (T 'janela.nao_comecou') + ' ' + (T 'erro.inesperado_simples') }
-    if (Test-Instalacao $pasta.Text) { $motivo += "`n`n" + (T 'janela.erro_guardado') }
+    if ($atualizar) {
+        # Sem segunda janela: o motivo e o que ficou no lugar aparecem aqui mesmo.
+        $fala.Text = $motivo + "`n`n" + (T $(if (Test-PelaMetade) { 'atualizar.nao_voltou' } else { 'atualizar.voltou' }))
+        $acao.Enabled = $true; $barra.Value = 0
+        return
+    }
+    if (Test-Instalacao $pasta.Text) { $motivo += "`n`n" + (T $(if ($a.voltou) { 'atualizar.voltou' } else { 'janela.erro_guardado' })) }
     if ((Show-Caixa $motivo @((T 'botao.tentar'), (T 'botao.voltar')) 0 -Dono $j -Aviso) -eq 0) { Start-Instalacao } else { Set-Livre $true }
 })
 $acao.Add_Click({
@@ -191,11 +225,21 @@ $j.Add_FormClosing({
     param($o, $e)
     if ($script:apagador) { $e.Cancel = $true; return }   # apagar pela metade seria pior
     if ($script:motor -and -not $script:motor.HasExited) {
-        if ((Show-Caixa (T 'janela.perguntar_parar') @((T 'botao.parar'), (T 'botao.continuar')) 1 -Dono $j) -ne 0) { $e.Cancel = $true; return }
-        Stop-Motor
+        if ((Show-Caixa (T $(if ($atualizar) { 'atualizar.perguntar_parar' } else { 'janela.perguntar_parar' })) @((T 'botao.parar'), (T 'botao.continuar')) 1 -Dono $j) -ne 0) { $e.Cancel = $true; return }
+        # Pode ter terminado enquanto a pergunta estava aberta: aí não há o que parar.
+        if (-not $script:motor.HasExited) {
+            Stop-Motor
+            if (Test-PelaMetade) {
+                # Uma troca pela metade não pode ficar: a versão anterior volta antes de a janela fechar.
+                $sair.Enabled = $false; $fala.Text = T 'atualizar.voltando'; $barra.Style = 'Marquee'; $j.Refresh()
+                $script:apagador = Start-Oculto $PowerShellExe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'instalar.ps1'), '-Pasta', $pasta.Text, '-Desfazer', '-Lingua', $Idioma) $env:SystemRoot
+                while (-not $script:apagador.WaitForExit(100)) { [Windows.Forms.Application]::DoEvents() }   # a janela continua viva e não fecha
+                $script:apagador = $null
+            }
+        }
     }
     # Numa atualização já existem conversas: aí nunca oferecemos apagar.
-    $temConversas = Test-Path -LiteralPath (Join-Path $pasta.Text 'dados\openwebui\webui.db')
+    $temConversas = $atualizar -or (Test-Path -LiteralPath (Join-Path $pasta.Text 'dados\openwebui\webui.db'))
     if ($script:motor -and -not $script:feito -and -not $temConversas -and (Test-Instalacao $pasta.Text)) {
         if ((Show-Caixa (T 'janela.perguntar_apagar') @((T 'botao.apagar'), (T 'botao.guardar')) 1 -Dono $j) -eq 0) {
             & $PowerShellExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'desinstalar.ps1') -Pasta $pasta.Text -SemPergunta -Lingua $Idioma | Out-Null

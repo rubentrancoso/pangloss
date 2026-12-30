@@ -5,6 +5,7 @@ $ChaveWindows = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pangl
 $ChaveGuardado = 'HKCU:\Software\Pangloss'   # depois de desinstalar guardando: onde ficaram as configurações
 $ChaveInicio = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $Contato = 'https://www.linkedin.com/in/rubentrancoso'   # link "Entrar em contato com o desenvolvedor"
+$EmailContato = 'rubentrancoso@gmail.com'   # para onde vai o diagnóstico, quando a pessoa decide enviar
 $PowerShellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 
 function Initialize-Janelas {
@@ -170,9 +171,9 @@ function Open-Conversa([string]$Raiz) {
 }
 
 function Get-ProcessosDaPasta([string]$Raiz) {
-    # Programas que moram na instalação, as janelas de navegador com perfil dentro dela e o painel.
+    # Programas que moram na instalação, as janelas de navegador com perfil dentro dela, o painel e o diagnóstico.
     $dentro = $Raiz.TrimEnd('\') + '\'
-    $janelas = [regex]::Escape($dentro + 'app\') + '(painel|abrir)\.ps1'
+    $janelas = [regex]::Escape($dentro + 'app\') + '(painel|abrir|diagnostico)\.ps1'
     Get-CimInstance Win32_Process | Where-Object {
         ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($dentro, 'OrdinalIgnoreCase')) -or
         ($_.Name -in 'msedge.exe', 'chrome.exe' -and $_.CommandLine -and $_.CommandLine.IndexOf($dentro, [StringComparison]::OrdinalIgnoreCase) -ge 0) -or

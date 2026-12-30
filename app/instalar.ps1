@@ -7,7 +7,9 @@ param(
     [string]$Progresso,      # arquivo que a janela lê para mostrar o andamento
     [string]$Lingua,         # pt, en ou de; sem isto, a da instalação que já existe ou a do Windows
     [string]$Ensaio,         # só para testes: cache do uv já existente; não usa a internet
-    [switch]$SemAtalhos
+    [switch]$SemAtalhos,
+    [switch]$Atualizar,      # versão nova por cima: mantém modelo, atalhos e a IA ligada ou desligada como estavam
+    [switch]$Desfazer        # devolve a versão anterior de uma atualização que foi interrompida
 )
 . (Join-Path $PSScriptRoot 'comum.ps1')
 $ProgressPreference = 'SilentlyContinue'
@@ -18,6 +20,9 @@ $versoes = Read-Json (Join-Path $PSScriptRoot 'versoes.json')
 $modelos = Read-Json (Join-Path $PSScriptRoot 'modelos.json')
 $programas = Join-Path $Raiz 'programas'
 $cache = Join-Path $Raiz 'cache'
+$antes = Join-Path "$Raiz\" 'antes'   # a versão anterior, guardada até a nova funcionar
+$marcaAntes = Join-Path $antes 'em-andamento'
+$script:trocando = $false
 $Etapas = 9
 $script:etapa = 0
 $script:texto = ''
@@ -28,8 +33,8 @@ function Show-Andamento([double]$Feito = 0, [double]$Total = 0) {
     $n = $script:etapa - 1
     # 1.0 e não 1: com número inteiro o PowerShell arredonda a conta e a barra não anda.
     $parte = $(if ($Total) { [math]::Min(1.0, $Feito / $Total) } else { 0.0 })
-    $antes = 0.0; for ($i = 0; $i -lt $n; $i++) { $antes += $script:pesos[$i] }
-    $geral = ($antes + $parte * $script:pesos[$n]) / ($script:pesos | Measure-Object -Sum).Sum
+    $feitas = 0.0; for ($i = 0; $i -lt $n; $i++) { $feitas += $script:pesos[$i] }
+    $geral = ($feitas + $parte * $script:pesos[$n]) / ($script:pesos | Measure-Object -Sum).Sum
     try { Write-Json $Progresso @{ etapa = $script:etapa; etapas = $Etapas; texto = $script:texto; feito = $Feito; total = $Total; geral = $geral } } catch {}
 }
 function Step-Etapa([string]$Texto) {
@@ -89,12 +94,80 @@ function Get-Arquivo([string]$Url, [string]$Destino, [string]$Sha256, [double]$M
     throw (New-Aviso (T $(if ($codigo -in 0, 22, 33) { 'erro.servidor' } else { 'erro.internet' })))
 }
 function Get-Livre { [math]::Floor((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Raiz))).AvailableFreeSpace / 1GB) }
+function Move-Pasta([string]$De, [string]$Para) {
+    # Só troca o nome, na mesma unidade: ou vai inteira, ou não vai. Um antivírus pode segurar a pasta por instantes.
+    for ($i = 0; ; $i++) {
+        try { [IO.Directory]::Move($De, $Para); return } catch { if ($i -ge 7) { throw (New-Aviso (T 'erro.fechar_programa')) } }
+        Start-Sleep -Seconds 2
+    }
+}
+function Start-Troca {
+    # Guarda a versão que funciona. A marca é gravada por último: sem ela, "antes" é só uma sobra.
+    if (-not (Test-Path -LiteralPath $marcaAntes)) {
+        if (-not (Remove-Pasta $antes)) { throw (New-Aviso (T 'erro.fechar_programa')) }
+        New-Item -ItemType Directory -Force (Join-Path $antes 'programas') | Out-Null
+        foreach ($a in 'dados\ligado.json', 'dados\config.json', '.pangloss') {
+            $de = Join-Path $Raiz $a
+            if (Test-Path -LiteralPath $de) { Copy-Item -LiteralPath $de -Destination $antes }
+        }
+        [IO.File]::WriteAllText($marcaAntes, $versoes.produto)
+    }
+    # Se a luz caiu numa tentativa anterior, o que ela guardou continua valendo, menos a cópia das conversas.
+    $script:trocando = $true
+    if (-not (Remove-Pasta (Join-Path $antes 'openwebui'))) { throw (New-Aviso (T 'erro.fechar_programa')) }
+}
+function Save-Conversas {
+    # A versão nova pode mudar o formato do arquivo das conversas: a cópia é o que permite voltar.
+    $parcial = Join-Path $antes 'openwebui.parcial'
+    if (-not (Remove-Pasta $parcial)) { throw (New-Aviso (T 'erro.fechar_programa')) }
+    New-Item -ItemType Directory -Force $parcial | Out-Null
+    Get-ChildItem -Path (Join-Path ([Management.Automation.WildcardPattern]::Escape($Raiz)) 'dados\openwebui\webui.db*') -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $parcial }
+    Move-Pasta $parcial (Join-Path $antes 'openwebui')
+}
+function Undo-Troca {
+    # Devolve tudo ao que era. Pode ser repetido: o que já voltou não está mais em "antes".
+    Stop-Bandeja $Raiz
+    for ($i = 0; $i -lt 5; $i++) {
+        $nossos = @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.ExecutablePath -and $_.ExecutablePath.StartsWith("$Raiz\", 'OrdinalIgnoreCase') })
+        if (-not $nossos) { break }
+        $nossos | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 1
+    }
+    $voltar = @(Get-ChildItem -LiteralPath (Join-Path $antes 'programas') -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { , @($_.FullName, (Join-Path $programas $_.Name)) })
+    if (Test-Path -LiteralPath (Join-Path $antes 'app')) { $voltar += , @((Join-Path $antes 'app'), (Join-Path $Raiz 'app')) }
+    foreach ($v in $voltar) {
+        if (-not (Remove-Pasta $v[1])) { throw (New-Aviso (T 'erro.fechar_programa')) }
+        Move-Pasta $v[0] $v[1]
+    }
+    $copia = Join-Path $antes 'openwebui'
+    if (Test-Path -LiteralPath (Join-Path $copia 'webui.db')) {
+        $vivas = Join-Path $Raiz 'dados\openwebui'
+        Get-ChildItem -LiteralPath $vivas -File | Where-Object Name -like 'webui.db*' | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+        Get-ChildItem -LiteralPath $copia -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $vivas -Force }
+    }
+    foreach ($a in @{ 'config.json' = 'dados\config.json'; '.pangloss' = '.pangloss' }.GetEnumerator()) {
+        $de = Join-Path $antes $a.Key
+        if (Test-Path -LiteralPath $de) { Copy-Item -LiteralPath $de -Destination (Join-Path $Raiz $a.Value) -Force }
+    }
+    # Estava ligada? O ícone vê este arquivo e religa sozinho.
+    $ligado = Join-Path $Raiz 'dados\ligado.json'
+    Remove-Item -LiteralPath $ligado -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath (Join-Path $antes 'ligado.json')) { Copy-Item -LiteralPath (Join-Path $antes 'ligado.json') -Destination $ligado }
+    if (-not $SemAtalhos -and (Test-Registrada)) { New-ItemProperty -Path $ChaveWindows -Name DisplayVersion -Value (Read-Json (Join-Path $Raiz '.pangloss')).versao -PropertyType String -Force | Out-Null }
+    Remove-Item -LiteralPath $marcaAntes -Force
+    [void](Remove-Pasta $antes)
+    $script:trocando = $false
+}
+function Test-Registrada { (Get-ItemProperty -Path $ChaveWindows -ErrorAction SilentlyContinue).InstallLocation -eq $Raiz }
 function Install-Parte([string]$Nome, [string]$Versao, [scriptblock]$Como) {
     # Cada peça ganha uma marca quando fica pronta. Sem a marca certa, é refeita do zero.
     $destino = Join-Path $programas $Nome
     $marca = Join-Path $destino '.versao'
     if ((Test-Path -LiteralPath $marca) -and ([IO.File]::ReadAllText($marca) -eq $Versao)) { return }
-    if (-not (Remove-Pasta $destino)) { throw (New-Aviso (T 'erro.fechar_programa')) }
+    # Numa atualização, a peça que funcionava é guardada em vez de apagada.
+    $guardada = Join-Path $antes "programas\$Nome"
+    if ($script:trocando -and (Test-Path -LiteralPath $marca) -and -not (Test-Path -LiteralPath $guardada)) { Move-Pasta $destino $guardada }
+    elseif (-not (Remove-Pasta $destino)) { throw (New-Aviso (T 'erro.fechar_programa')) }
     New-Item -ItemType Directory -Force $destino | Out-Null
     & $Como $destino
     [IO.File]::WriteAllText($marca, $Versao)
@@ -119,7 +192,19 @@ function Assert-Servicos($P) {
     if (-not $frase -or $frase -match 'Traceback') { $frase = T 'erro.inesperado' $registro }
     throw (New-Aviso $frase)
 }
-function Get-Marca([string]$Arquivo, [string]$Extra) { "$Extra " + (Get-FileHash -LiteralPath (Join-Path $Raiz "app\$Arquivo") -Algorithm SHA256).Hash }
+function Get-Marca([string]$Arquivo, [string]$Extra) { "$Extra " + (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $Arquivo) -Algorithm SHA256).Hash }
+function Test-Mudou([string]$Nome, [string]$Versao) {
+    $marca = Join-Path $programas "$Nome\.versao"
+    -not (Test-Path -LiteralPath $marca) -or [IO.File]::ReadAllText($marca) -ne $Versao
+}
+
+if ($Desfazer) {
+    try {
+        if ((Test-Instalacao $Raiz) -and (Test-Path -LiteralPath $marcaAntes)) { Undo-Troca }
+        if (-not $SemAtalhos) { Start-Bandeja $Raiz }
+        exit 0
+    } catch { Add-Registro ($_ | Out-String); exit 1 }
+}
 
 try {
     # ---- 1. Conferir antes de tocar em qualquer coisa
@@ -133,11 +218,14 @@ try {
         throw (New-Aviso (T 'erro.pasta_ocupada' $Raiz))
     }
     $maquina = Get-Maquina
+    if ($Atualizar -and -not (Test-Instalacao $Raiz)) { throw (New-Aviso (T 'erro.inesperado_simples')) }
+    if ($Atualizar -and -not $Modelo) { $Modelo = [string](Read-Json (Join-Path $Raiz 'dados\config.json')).modelo }
     if (-not $Modelo) { $Modelo = Get-ModeloSugerido $maquina }
     $ficha = $modelos | Where-Object id -eq $Modelo
     if (-not $ficha -and $Modelo -notmatch '^[\w.\-/]+:[\w.\-]+$') { throw (New-Aviso (T 'erro.modelo' $Modelo)) }
     if ($ficha) { $script:pesos[7] = $ficha.gb * 1000 }
-    $novo = -not (Test-Path -LiteralPath (Join-Path $programas 'webui\.versao'))
+    # Peça grande nova: durante a troca, a antiga e a nova ocupam lugar ao mesmo tempo.
+    $novo = (Test-Mudou 'webui' (Get-Marca 'requisitos-webui.txt' $versoes.python_webui)) -or (Test-Mudou 'ollama' $versoes.baixar.ollama.versao)
     $precisa = $(if ($novo) { 14 } else { 3 }) + $(if ($ficha -and -not (Test-Path -LiteralPath (Join-Path $Raiz 'modelos\manifests'))) { $ficha.gb } else { 0 })
     try { $livre = Get-Livre } catch { throw (New-Aviso (T 'erro.disco_local')) }
     if ($livre -lt $precisa) { throw (New-Aviso (T 'erro.espaco' ([math]::Ceiling($precisa)) $livre)) }
@@ -145,6 +233,10 @@ try {
     # ---- 2. Pasta, marca, atalhos. A limpeza já funciona a partir daqui, mesmo se a instalação parar no meio.
     Step-Etapa (T 'etapa.pasta')
     Stop-Bandeja $Raiz   # senão ela religaria o que vamos desligar
+    $registrar = -not $SemAtalhos -and (-not $Atualizar -or (Test-Registrada))
+    # Já existe uma versão completa aqui: daqui em diante, se algo falhar, ela volta como estava.
+    $completa = (Test-Instalacao $Raiz) -and (Test-Path -LiteralPath (Join-Path $Raiz 'uninstall.exe')) -and (Test-Path -LiteralPath (Join-Path $programas 'webui\.versao'))
+    if ($completa -or (Test-Path -LiteralPath $marcaAntes)) { Start-Troca }
     if ((Test-Instalacao $Raiz) -and (Test-Path -LiteralPath (Join-Path $Raiz 'dados\processos.json')) -and (Test-Path -LiteralPath (Join-Path $programas 'webui\Scripts\python.exe'))) {
         $p = Start-Servicos $Raiz @('parar'); $p.WaitForExit()
         Assert-Servicos $p
@@ -154,7 +246,8 @@ try {
     foreach ($d in 'app', 'programas', 'dados', 'modelos', 'registro', 'cache', 'casa\Temp') { New-Item -ItemType Directory -Force (Join-Path $Raiz $d) | Out-Null }
     Write-Json (Join-Path $Raiz '.pangloss') @{ id = 'pangloss'; versao = $versoes.produto }
     if ($PSScriptRoot -ne (Join-Path $Raiz 'app')) {
-        if (-not (Remove-Pasta (Join-Path $Raiz 'app'))) { throw (New-Aviso (T 'erro.fechar_programa')) }
+        if ($script:trocando -and (Test-Path -LiteralPath (Join-Path $Raiz 'app\comum.ps1')) -and -not (Test-Path -LiteralPath (Join-Path $antes 'app'))) { Move-Pasta (Join-Path $Raiz 'app') (Join-Path $antes 'app') }
+        elseif (-not (Remove-Pasta (Join-Path $Raiz 'app'))) { throw (New-Aviso (T 'erro.fechar_programa')) }
         Copy-Item -LiteralPath $PSScriptRoot -Destination (Join-Path $Raiz 'app') -Recurse
     }
     # O .exe já traz o ícone ao lado do relógio pronto; pela pasta do projeto (Instalar.cmd) ele é compilado agora.
@@ -162,8 +255,8 @@ try {
     $compilar = Join-Path (Split-Path $PSScriptRoot) 'empacotador\compilar-bandeja.ps1'
     if (-not (Test-Path -LiteralPath $bandeja) -and (Test-Path -LiteralPath $compilar)) { Invoke-Peca $PowerShellExe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $compilar, '-Saida', $bandeja) }
     if (-not (Test-Path -LiteralPath $bandeja)) { Add-Registro "Falta $bandeja"; throw (New-Aviso (T 'erro.peca' $registro)) }
-    if (-not $SemAtalhos) {
-        $padrao = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"'
+    $padrao = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"'
+    if (-not $SemAtalhos -and -not $Atualizar) {   # ao atualizar, um atalho que a pessoa apagou não volta
         $shell = New-Object -ComObject WScript.Shell
         Remove-Atalhos $Raiz   # os de antes, que podem ter o nome em outra língua
         foreach ($a in Get-Atalhos) {
@@ -175,6 +268,8 @@ try {
             $s.IconLocation = "$Raiz\app\icone.ico,0"
             $s.Save()
         }
+    }
+    if ($registrar) {
         New-Item -Path $ChaveWindows -Force | Out-Null
         $tirar = "`"$PowerShellExe`" " + ($padrao -f (Join-Path $Raiz 'app\desinstalar.ps1'))
         foreach ($v in @{ DisplayName = $NomeProduto; DisplayVersion = $versoes.produto; Publisher = $NomeProduto; InstallLocation = $Raiz; UninstallString = $tirar; DisplayIcon = "$Raiz\app\icone.ico" }.GetEnumerator()) {
@@ -245,6 +340,7 @@ try {
     Assert-Servicos $p
 
     Step-Etapa (T 'etapa.ligar')
+    if ($script:trocando) { Save-Conversas }
     $p = Start-Servicos $Raiz @('iniciar'); $p.WaitForExit()
     Assert-Servicos $p
     # O próprio instalador fica na pasta como uninstall.exe, para a pessoa desinstalar a partir dela.
@@ -255,8 +351,16 @@ try {
         $instalador = Join-Path $cache 'instalador\PanglossSetup.exe'
     }
     if (Test-Path -LiteralPath $instalador) { Move-Item -LiteralPath $instalador -Destination (Join-Path $Raiz 'uninstall.exe') -Force }
+    if ($script:trocando) {
+        # A nova funcionou: a partir daqui não se volta mais, e a anterior pode sair.
+        $ligada = Test-Path -LiteralPath (Join-Path $antes 'ligado.json')
+        Remove-Item -LiteralPath $marcaAntes -Force
+        $script:trocando = $false
+        [void](Remove-Pasta $antes)
+        if ($Atualizar -and -not $ligada) { $p = Start-Servicos $Raiz @('parar'); $p.WaitForExit() }   # estava desligada: ligou só para conferir
+    }
     if (-not (Remove-Pasta $cache)) { Write-Host (T 'instalar.temporarios') }
-    if (-not $SemAtalhos) {
+    if ($registrar) {
         $kb = [int](((Get-ChildItem -LiteralPath $Raiz -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) / 1KB)
         New-ItemProperty -Path $ChaveWindows -Name EstimatedSize -Value $kb -PropertyType DWord -Force | Out-Null
     }
@@ -274,7 +378,13 @@ try {
         elseif ($falha.GetBaseException().HResult -eq 0x80070070) { T 'erro.disco_cheio' }
         elseif ($temRegistro) { T 'erro.inesperado' $registro }
         else { T 'erro.inesperado_simples' }
-    if ($Progresso) { try { Write-Json $Progresso @{ etapa = $script:etapa; etapas = $Etapas; texto = $script:texto; erro = $erro } } catch {} }
+    $voltou = $false
+    if ($script:trocando) {
+        if ($Progresso) { try { Write-Json $Progresso @{ etapa = $script:etapa; etapas = $Etapas; texto = (T 'etapa.desfazer'); geral = 0 } } catch {} }
+        try { Undo-Troca; $voltou = $true } catch { Add-Registro ($_ | Out-String) }
+        if (-not $SemAtalhos) { try { Start-Bandeja $Raiz } catch {} }
+    }
+    if ($Progresso) { try { Write-Json $Progresso @{ etapa = $script:etapa; etapas = $Etapas; texto = $script:texto; erro = $erro; voltou = $voltou } } catch {} }
     Write-Host (T 'instalar.erro' $erro)
     exit 1
 }

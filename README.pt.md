@@ -6,7 +6,7 @@ Uma inteligência artificial que roda no seu próprio computador com Windows. Um
 
 O Pangloss junta programas gratuitos e prontos ([Open WebUI](https://github.com/open-webui/open-webui), [Ollama](https://github.com/ollama/ollama), [Playwright MCP](https://github.com/microsoft/playwright-mcp) e [Windows-MCP](https://github.com/CursorTouch/Windows-MCP)) e deixa tudo configurado. Você escolhe o modelo, escolhe o que a IA pode usar e começa a conversar.
 
-> **Versão 0.1.0, ainda no começo.** Até agora ela só foi testada no computador do desenvolvedor. Se algo falhar no seu, [avise aqui](https://github.com/rubentrancoso/pangloss/issues).
+> **Versão 0.1.1, ainda no começo.** Até agora o Pangloss só foi testado em dois computadores. Se algo falhar no seu, [avise aqui](https://github.com/rubentrancoso/pangloss/issues).
 
 ## Instalar
 
@@ -48,6 +48,14 @@ Get-FileHash .\PanglossSetup.exe
 
 A coluna de memória é uma recomendação, não uma medição. O instalador mostra como cada modelo deve ficar no seu computador. Um modelo quantizado é comprimido para usar menos memória, com uma pequena perda de qualidade.
 
+### Rápido ou pensado
+
+Se o modelo sabe pensar antes de responder, ele aparece com mais de um modo na lista de modelos da conversa. Nenhum deles baixa nada a mais:
+
+- **Rápido** responde logo, pensando pouco ou nada.
+- **Pensado** raciocina antes de responder. Demora mais e ajuda em tarefas difíceis.
+- **Normal** só aparece nos modelos que permitem regular o quanto pensam.
+
 ## Funções
 
 Todas vêm desligadas. Você liga só o que quiser e pode mudar depois, no ícone ao lado do relógio.
@@ -68,6 +76,12 @@ A autorização é pedida na primeira vez de cada conversa e vale até o fim del
 - **Arquivos** e **Terminal** alcançam tudo o que você alcança no computador, e podem apagar coisas. A IA erra: tenha cópia do que é importante.
 - O modelo roda no seu computador, e as conversas ficam nele. **Busca**, **Navegador**, **Gmail** e **Google Drive** usam a internet; o que você pesquisar, abrir, enviar ou gravar por eles sai do computador.
 - Documentos, planilhas e apresentações criados no próprio Google são só atalhos na pasta do Drive, e a IA não consegue ler. PDF, Word, Excel e texto funcionam.
+
+## Atualizar
+
+O ícone ao lado do relógio pergunta ao GitHub, a cada 15 minutos, se saiu uma versão nova. Nenhum dado seu vai junto. Quando houver, ele avisa: aceite, e o Pangloss baixa, confere o arquivo e se atualiza. Conversas, configurações e modelos ficam como estão. Se algo der errado no meio, a versão anterior volta.
+
+A versão 0.1.0 ainda não faz isso. Para sair dela, baixe o instalador novo e instale na mesma pasta.
 
 ## Desinstalar
 
@@ -90,6 +104,12 @@ O resultado fica em `saida\PanglossSetup.exe`. Veja também as [notas de manuten
 ## O nome
 
 *Pangloss* vem do grego e quer dizer "todas as línguas". É também o professor do *Cândido*, de Voltaire, que tem explicação para tudo, mesmo quando está errado. Um bom lembrete para quem usa uma IA.
+
+## Se algo não for bem
+
+No ícone ao lado do relógio, clique com o botão direito em **Enviar diagnóstico**. O Pangloss reúne os dados do computador, da placa de vídeo e da última subida e abre um e-mail já endereçado ao desenvolvedor. Nada é enviado sozinho: você lê o texto, apaga o que quiser e só então clica em Enviar. Ele não leva conversas nem senhas.
+
+O mesmo menu e a janela de funções mostram se a placa de vídeo está em uso.
 
 ## Contato
 

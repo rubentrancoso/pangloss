@@ -21,7 +21,7 @@ Copie `saida\PanglossSetup.exe` e a pasta `testes`.
 9. Reinicie o computador. O ícone precisa voltar sozinho ao lado do relógio e ficar verde.
 10. Desinstale, marcando a opção de apagar também as configurações, e rode `ConferirLimpeza.cmd` de novo. Tem que aparecer "Não sobrou nada com cara de Pangloss".
 
-Se algo falhar, antes de desinstalar guarde a pasta `registro`, que fica dentro da pasta da instalação. Olhe o conteúdo antes de mandar para alguém.
+Se algo falhar, use **Enviar diagnóstico** no menu do ícone. Antes de desinstalar, guarde também a pasta `registro`, que fica dentro da pasta da instalação. Olhe o conteúdo antes de mandar para alguém.
 
 ## Para quem mantém
 
@@ -42,10 +42,13 @@ O `.exe` só abre os scripts de `app\`. Mudou algo lá, gere de novo. Arquivo no
 
 - **Mudar um texto ou acrescentar uma língua:** `app\textos.json` (e `para`, em `app\modelos.json`). Cada frase tem `pt`, `en` e `de`; `{0}` e `{1}` recebem valores e precisam existir em todas. Nenhuma frase para o usuário fica dentro dos scripts.
 - **Mudar o link "Entrar em contato com o desenvolvedor":** `$Contato`, no começo de `app\comum.ps1`.
-- **Mudar o ícone:** `empacotador\gerar-icone.ps1` desenha `app\icone.ico`.
+- **Mudar o e-mail que recebe o diagnóstico:** `$EmailContato`, no mesmo arquivo. O texto é montado por `servicos.py diagnostico` e mostrado por `app\diagnostico.ps1`, que nunca envia nada sozinho.
+- **Mudar os modos (Rápido, Normal, Pensado):** a função `modos`, em `app\perfil.py`. Ela usa o que o Ollama informa sobre o raciocínio de cada modelo; `servicos.py` cadastra um item por modo, todos com o mesmo modelo. Os nomes ficam em `modo.*`, no `textos.json`.
+- **Mudar o ícone:** `empacotador\gerar-icone.ps1` desenha `app\icone.ico`. O do relógio, com a bolinha do estado, é desenhado em `Bandeja.cs` (`Desenhar`).
 - **Trocar ou acrescentar modelo:** `app\modelos.json`, com o nome usado no Ollama, tamanho, memória e `bits` da quantização (16 ou mais aparece como não quantizado). `leve`: usa só parte do modelo por vez e anda bem sem caber na placa de vídeo. `basico`: pequeno demais para ser recomendado. `so_texto`: não lê imagens.
 - **Atualizar uv, Node, Ollama ou o modelo de documentos:** `app\versoes.json`, com versão, endereço, tamanho e SHA-256. Em `gravados_mb` fica o tamanho esperado das duas instalações do Python; só serve para a barra de progresso.
 - **Atualizar Open WebUI ou Windows-MCP:** `app\requisitos-*.txt`, sempre com os hashes.
+- **Publicar uma versão nova:** mude `produto` em `app\versoes.json`, escreva o que mudou no `CHANGELOG.md`, gere o instalador e crie no GitHub um release com a etiqueta `v` + versão (`v0.1.2`) e o arquivo `PanglossSetup.exe`, com esse nome exato. Rascunho e pré-release são ignorados. As instalações descobrem sozinhas em até 15 minutos (`Procurar`, em `Bandeja.cs`), e o arquivo baixado é conferido com o SHA-256 que o GitHub informa. A troca é feita por `instalar.ps1 -Atualizar`: a versão antiga fica em `antes\` até a nova responder, e `-Desfazer` a devolve.
 - **Instalar sem janela:** `PanglossSetup.exe -Pasta C:\Pangloss -Modelo qwen3.5:4b` (com `-Lingua pt`, `en` ou `de`, se quiser escolher)
 - **Desinstalar sem janela nem pergunta:** `PanglossSetup.exe -Desinstalar -Pasta C:\Pangloss` (guarda as configurações; com `-Tudo`, apaga tudo)
 - Os `.ps1` rodam no PowerShell 5.1 e precisam ser salvos em UTF-8 com BOM.

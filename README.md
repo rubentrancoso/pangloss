@@ -6,7 +6,7 @@ An artificial intelligence that runs on your own Windows computer. One installer
 
 Pangloss puts together free, ready-made programs ([Open WebUI](https://github.com/open-webui/open-webui), [Ollama](https://github.com/ollama/ollama), [Playwright MCP](https://github.com/microsoft/playwright-mcp) and [Windows-MCP](https://github.com/CursorTouch/Windows-MCP)) and sets them up for you. You choose a model, choose what the AI may use, and start chatting.
 
-> **Version 0.1.0, an early release.** So far it has been tested only on the developer's computer. If something fails on yours, [open an issue](https://github.com/rubentrancoso/pangloss/issues).
+> **Version 0.1.1, an early release.** So far Pangloss has been tested on only two computers. If something fails on yours, [open an issue](https://github.com/rubentrancoso/pangloss/issues).
 
 ## Install
 
@@ -48,6 +48,14 @@ Get-FileHash .\PanglossSetup.exe
 
 The memory column is a recommendation, not a measurement. The installer shows how each model should behave on your computer. A quantized model is compressed to use less memory, with a small loss of quality.
 
+### Fast or thinking
+
+If the model can think before it answers, it appears with more than one mode in the chat's model list. None of them downloads anything extra:
+
+- **Fast** answers right away, with little or no thinking.
+- **Thinking** reasons before it answers. It is slower and helps with hard tasks.
+- **Normal** appears only for models that let you set how much they think.
+
 ## Features
 
 Everything comes turned off. You turn on only what you want and can change it later from the icon next to the clock.
@@ -68,6 +76,12 @@ Permission is asked the first time in each chat and lasts until the end of that 
 - **Files** and **Terminal** reach everything you can reach on the computer, and can delete things. AI makes mistakes: keep a backup of what matters.
 - The model runs on your computer, and your chats stay there. **Search**, **Browser**, **Gmail** and **Google Drive** use the internet, so what you search, open, send or save there leaves your computer.
 - Google Docs, Sheets and Slides files are only shortcuts in the Drive folder, and the AI cannot read them. PDF, Word, Excel and text files work.
+
+## Updating
+
+Every 15 minutes, the icon next to the clock asks GitHub whether a new version is out. None of your data goes with the question. When there is one, it tells you: accept, and Pangloss downloads it, checks the file and updates itself. Chats, settings and models stay as they are. If something goes wrong halfway, the previous version comes back.
+
+Version 0.1.0 does not do this yet. To move on from it, download the new installer and install to the same folder.
 
 ## Uninstall
 
@@ -90,6 +104,12 @@ The result is `saida\PanglossSetup.exe`. The code comments and the [maintenance 
 ## The name
 
 *Pangloss* comes from Greek and means "all tongues". He is also the tutor in Voltaire's *Candide* who has an explanation for everything, even when he is wrong. It is a good reminder for anyone using an AI.
+
+## If something goes wrong
+
+Right-click the icon next to the clock and choose **Send diagnostics**. Pangloss gathers details about the computer, the graphics card and the last start, and opens an e-mail already addressed to the developer. Nothing is sent by itself: you read the text, delete whatever you like and only then click Send. It contains no chats or passwords.
+
+The same menu and the features window show whether the graphics card is in use.
 
 ## Contact
 

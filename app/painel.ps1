@@ -22,7 +22,7 @@ $script:primeira = -not (Read-Json (Join-Path $dados 'config.json')).escolhido
 
 $funcoes = 'busca', 'navegador', 'arquivos', 'drive', 'gmail', 'terminal'
 
-$j = New-Object Windows.Forms.Form -Property @{ Text = $NomeProduto; ClientSize = '540,600'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
+$j = New-Object Windows.Forms.Form -Property @{ Text = $NomeProduto; ClientSize = '540,622'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
 function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $j.Controls.Add($o); $o }
 $estado = Add-Peca Label @{ Text = (T 'painel.conferindo'); Location = '20,18'; Size = '500,28'; Font = (New-Object Drawing.Font 'Segoe UI Semibold', 13) }
 $conversar = Add-Peca Button @{ Text = (T 'painel.abrir'); Location = '20,52'; Size = '240,40' }
@@ -41,9 +41,10 @@ $senha.BringToFront()
 [void](Add-Peca Label @{ Text = (T 'painel.modelo'); Location = '20,446'; Size = '64,24' })
 $combo = Add-Peca ComboBox @{ Location = '88,442'; Size = '432,28'; DropDownStyle = 'DropDownList' }
 foreach ($m in $modelos) { $q = Get-Quantizado $m; [void]$combo.Items.Add((T 'janela.modelo' $m.nome $m.gb ($q.Substring(0, 1).ToLower() + $q.Substring(1)))) }
-$aplicar = Add-Peca Button @{ Text = (T 'painel.salvar'); Location = '20,484'; Size = '240,34' }
-$fala = Add-Peca Label @{ Location = '20,526'; Size = '500,34'; ForeColor = 'DimGray' }
-$tirar = Add-Peca LinkLabel @{ Text = (T 'janela.desinstalar'); Location = '20,568'; Size = '120,24' }
+$placa = Add-Peca Label @{ Location = '20,476'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
+$aplicar = Add-Peca Button @{ Text = (T 'painel.salvar'); Location = '20,506'; Size = '240,34' }
+$fala = Add-Peca Label @{ Location = '20,548'; Size = '500,34'; ForeColor = 'DimGray' }
+$tirar = Add-Peca LinkLabel @{ Text = (T 'janela.desinstalar'); Location = '20,590'; Size = '120,24' }
 
 function Show-Momento {
     # Na primeira vez não há como abrir a conversa sem antes salvar as funções.
@@ -78,6 +79,7 @@ function Update-Estado {
             $estado.ForeColor = $(if ($script:ligada) { 'ForestGreen' } else { 'DimGray' })
         }
         $conversar.Text = $(if ($script:ligada) { T 'painel.abrir' } else { T 'painel.ligar_abrir' })
+        $placa.Text = $e.placa
         Show-Config $e.config
     }
 }
@@ -116,6 +118,18 @@ $relogio.Add_Tick({
     }
     else { & $d $p }
 })
+# O modelo entra e sai da placa de vídeo conforme o uso: com o painel aberto, confere de novo a cada 5 segundos.
+$script:olhar = $null
+$vista = New-Object Windows.Forms.Timer -Property @{ Interval = 5000 }
+$vista.Add_Tick({
+    if ($script:olhar) {
+        if (-not $script:olhar.HasExited) { return }
+        if (-not $script:olhar.ExitCode) { $placa.Text = $script:olhar.Saida.Result.Trim() }
+        $script:olhar = $null
+    }
+    if (-not $script:tarefa -or $script:tarefa.HasExited) { $script:olhar = Start-Servicos $Raiz @('placa') }
+})
+$vista.Start()
 $conversar.Add_Click({ Open-Tudo })
 $parar.Add_Click({ Start-Tarefa @('parar') (T 'painel.desligando') { Update-Estado } })
 $senha.Add_Click({ Set-Livre $false; [void](Set-Gmail); Set-Livre $true })

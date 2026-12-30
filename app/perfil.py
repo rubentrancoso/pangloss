@@ -57,6 +57,25 @@ def instrucoes(funcoes, pasta_trabalho, pasta_drive):
     return '\n'.join(b + [t('modelo.como')])
 
 
+def modos(raciocinio):
+    """Os modos da lista da conversa, a partir do que o Ollama diz que o modelo aceita: [(nome, valor, é o padrão)].
+
+    Quem só liga e desliga o raciocínio ganha Rápido e Pensado. Quem tem níveis ganha também o Normal, que é o padrão dele.
+    """
+    valores = (raciocinio or {}).get('values') or []
+    niveis = [v for v in valores if v not in (False, 'off')]
+    if len(valores) < 2 or not niveis:
+        return []
+    padrao = raciocinio.get('default')
+    rapido = False if False in valores else 'off' if 'off' in valores else niveis[0]
+    lista = [('rapido', rapido), ('pensado', niveis[-1])]
+    if rapido == niveis[-1]:
+        return []
+    if padrao in niveis[:-1] and padrao != rapido:
+        lista.insert(1, ('normal', padrao))
+    return [(nome, valor, valor == padrao) for nome, valor in lista]
+
+
 def perfil(cfg):
     f = cfg['funcoes']
     params = {'system': instrucoes(f, cfg['pasta_trabalho'], cfg.get('pasta_drive', '')),

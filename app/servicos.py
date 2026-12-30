@@ -1,6 +1,6 @@
 """Liga, desliga e mostra o estado do Pangloss. Só biblioteca padrão do Python.
 
-Uso: servicos.py iniciar | parar | estado | configurar <arquivo.json>
+Uso: servicos.py iniciar | parar | estado | placa | diagnostico | configurar <arquivo.json>
      servicos.py vigiar   (religa o que caiu; quem chama é o ícone perto do relógio)
      servicos.py baixar-modelo <arquivo de progresso> [modelo]
 Tudo escuta apenas em 127.0.0.1 e grava apenas dentro da pasta da instalação.
@@ -185,6 +185,7 @@ def ambiente_webui(c):
         # Vazio de propósito: com um endereço fixo, abrir pelo outro nome (localhost) derruba a ligação ao vivo sem parar.
         WEBUI_URL='', CORS_ALLOW_ORIGIN=f'{base};http://localhost:{p["webui"]}',
         OLLAMA_BASE_URL=f'http://127.0.0.1:{p["ollama"]}', DEFAULT_MODELS=c['modelo'], DEFAULT_LOCALE=LINGUAS[idioma()],
+        MODEL_ORDER_LIST=json.dumps([c['modelo'] + '-rapido', c['modelo'], c['modelo'] + '-pensado']),
         DEFAULT_MODEL_PARAMS=json.dumps(params), DEFAULT_MODEL_METADATA=json.dumps(meta),
         TOOL_SERVER_CONNECTIONS=json.dumps(perfil.conexoes(f, p)), TOOL_OUTPUT_MAX_CHARS='12000',
         # Mudou a escolha de funções: a página que estiver aberta percebe e se recarrega sozinha.
@@ -357,18 +358,155 @@ def cadastrar_modelos(c):
     fichas = {m['id']: m for m in ler(APP / 'modelos.json', [])}
     params, meta = perfil.perfil(c)
 
-    def ficha(m):
+    def linha(m, modo=None, valor=None, padrao=True):
         f = fichas.get(m, {})
         recursos = {**meta['capabilities'], 'vision': not f.get('so_texto')}   # sem isso a conversa aceitaria uma imagem que o modelo não lê
-        return m, DONO, f.get('nome', m), json.dumps(params), json.dumps({**meta, 'capabilities': recursos}), agora, agora
+        nome, sobre = f.get('nome', m), meta['description']
+        if modo:
+            nome, sobre = f'{nome} · {t("modo." + modo)}', t('modo.' + modo + '.sobre') + ' ' + sobre
+        # O modo padrão usa o próprio nome do modelo: as conversas antigas continuam nele. Os outros apontam para o mesmo
+        # modelo, então trocar de modo não baixa nem carrega nada de novo.
+        return (m if padrao else f'{m}-{modo}', DONO, None if padrao else m, nome,
+                json.dumps(params if padrao else {**params, 'think': valor}),
+                json.dumps({**meta, 'description': sobre, 'capabilities': recursos}), agora, agora)
+
+    def linhas(m):
+        raciocinio = None
+        with contextlib.suppress(OSError, ValueError):   # sem a resposta, o modelo aparece uma vez só, como sempre
+            with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/show', {'model': m}, espera=30) as r:
+                raciocinio = json.load(r).get('thinking')
+        lista = perfil.modos(raciocinio)
+        if not any(padrao for _, _, padrao in lista):
+            return [linha(m)]
+        return [linha(m, *modo) for modo in lista]
 
     agora = int(time.time())
     with contextlib.closing(sqlite3.connect(DADOS / 'openwebui' / 'webui.db', timeout=15)) as banco, banco:
         banco.execute('delete from model where user_id=?', (DONO,))
         banco.executemany(
             'insert or ignore into model (id, user_id, base_model_id, name, params, meta, is_active, updated_at, created_at) '
-            'values (?, ?, null, ?, ?, ?, 1, ?, ?)',
-            [ficha(m) for m in modelos])
+            'values (?, ?, ?, ?, ?, ?, 1, ?, ?)',
+            [x for m in modelos for x in linhas(m)])
+
+
+def placas():
+    """As placas de vídeo que o motor reconheceu na última subida, pelo registro dele."""
+    try:
+        with open(REGISTRO / 'ollama.log', encoding='utf-8', errors='replace') as f:
+            linhas = f.read(1_000_000).splitlines()
+    except OSError:
+        return []
+    achadas = []
+    for linha in linhas:
+        if 'msg="inference compute"' in linha:
+            d = {k: v.strip('"') for k, v in re.findall(r'(\w+)=("[^"]*"|\S+)', linha)}
+            if d.get('library', 'cpu').lower() != 'cpu':
+                achadas.append({'nome': d.get('description') or d.get('name', '?'), 'tipo': d['library'],
+                                'total': d.get('total', '?'), 'livre': d.get('available', '?')})
+    return achadas
+
+
+def carregado(c):
+    """O modelo que está na memória agora e quanto dele está na placa de vídeo (0 a 100), ou None."""
+    with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/ps', espera=5) as r:
+        for m in json.load(r).get('models') or []:
+            return m['name'], round(100 * m.get('size_vram', 0) / max(1, m['size']))
+    return None
+
+
+def frase_placa(c):
+    """Uma linha para a tela: a placa de vídeo está em uso? Vazio com o programa desligado."""
+    try:
+        atual = carregado(c)
+    except (OSError, ValueError, KeyError):
+        return ''
+    nomes = ' + '.join(dict.fromkeys(p['nome'] for p in placas()))
+    if not atual:
+        return t('placa.pronta', nomes) if nomes else t('placa.nenhuma')
+    if atual[1] < 1:
+        return t('placa.sem_uso') if nomes else t('placa.nenhuma')
+    return t('placa.inteira', nomes) if atual[1] >= 99 else t('placa.parte', nomes, atual[1])
+
+
+def limpar(texto, c):
+    """Tira do diagnóstico o que identifica a pessoa: pastas dela, nome de usuário e do computador, e-mails e buscas."""
+    trocas = [(str(RAIZ), '<pangloss>'), (c.get('pasta_drive'), '<drive>'), (c.get('pasta_trabalho'), '<work>'), (str(Path.home()), '<home>')]
+    for de, para in sorted((x for x in trocas if x[0] and len(x[0]) > 3), key=lambda x: -len(x[0])):
+        for forma in {de.replace('\\', '\\\\'), de, de.replace('\\', '/')}:
+            texto = re.sub(re.escape(forma), lambda _: para, texto, flags=re.I)
+    texto = re.sub(r'(?i)([a-z]:[\\/]+users[\\/]+)[^\\/\r\n"\']+', r'\1<user>', texto)
+    for de, para in ((os.environ.get('USERNAME'), '<user>'), (os.environ.get('COMPUTERNAME'), '<computer>')):
+        if de and len(de) > 1:
+            texto = re.sub(r'(?i)(?<!\w)' + re.escape(de) + r'(?!\w)', para, texto)
+    texto = re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '<e-mail>', texto)
+    texto = re.sub(r'<(home|drive|work)>[\\/]+(?!AppData)[^"\'\r\n]*', r'<\1>\\...', texto)   # nomes de arquivos da pessoa
+    return re.sub(r'(https?://[^\s?"\']+)\?[^\s"\']+', r'\1?...', texto)
+
+
+def final(nome, quantas, filtro=None, menos=None):
+    """As últimas linhas de um registro, sem cores e sem linhas enormes."""
+    try:
+        with open(REGISTRO / nome, 'rb') as f:
+            f.seek(max(0, f.seek(0, 2) - 2_000_000))
+            linhas = f.read().decode('utf-8', 'replace').splitlines()
+    except OSError:
+        return []
+    linhas = [re.sub(r'\x1b\[[0-9;]*m', '', x).strip()[:300] for x in linhas]
+    return [x for x in linhas if x and (not filtro or re.search(filtro, x)) and not (menos and re.search(menos, x))][-quantas:]
+
+
+def diagnostico():
+    """Resumo da última subida para o desenvolvedor. Vai para a tela; quem decide enviar é a pessoa.
+
+    Não leva conversas, senhas nem nomes de arquivos. Do navegador, dos arquivos, do terminal e do Gmail só diz se estão de pé
+    e o tipo do erro, porque o registro deles pode citar o que a pessoa estava fazendo. Em inglês, para ser igual em toda parte.
+    """
+    c, estado = config(), ler(ESTADO, {})
+    versao = ler(APP / 'versoes.json', {})
+    raiz = str(RAIZ)
+    disco = shutil.disk_usage(RAIZ)
+    precisa = [n for n in ORDEM if n in necessarios(c)]
+    de_pe = {n: vivo(estado.get(n)) and responde(n, c['portas'][n]) for n in precisa}
+    linhas = [
+        f'Pangloss {versao.get("produto")}, {idioma()}, ' + ('on' if LIGADO.exists() else 'off'),
+        f'Folder: {len(raiz)} characters, ' + ('plain' if raiz.isascii() and ' ' not in raiz else 'with spaces or accents')
+        + f', {disco.free // 2**30} GB free',
+        'Parts: ' + ', '.join(n + (' ok' if de_pe[n] else ' DOWN') for n in precisa),
+        'Features: ' + (', '.join(f for f in FUNCOES if c['funcoes'][f]) or 'none'),
+        f'Model: {c["modelo"]}, context {c["contexto"]}',
+        'Engine sees: ' + ('; '.join(f'{p["nome"]} ({p["tipo"]}, {p["total"]}, {p["livre"]} free)' for p in placas()) or 'no graphics card')]
+    if de_pe['ollama']:
+        try:
+            antes = carregado(c)
+            pedido = {'model': antes[0] if antes else c['modelo'], 'prompt': 'Count from 1 to 40.', 'stream': False, 'options': {'num_predict': 32}}
+            with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/generate', pedido, 150) as r:
+                m = json.load(r)
+            linhas.append(f'Speed: {m["eval_count"] / max(1, m["eval_duration"]) * 1e9:.1f} tokens/s, loaded in {m.get("load_duration", 0) / 1e9:.1f} s')
+        except (OSError, ValueError, KeyError) as e:
+            corpo = e.read().decode('utf-8', 'replace') if isinstance(e, urllib.error.HTTPError) else ''
+            linhas.append(f'Speed test failed: {type(e).__name__} {e} {corpo}'[:300])
+        with contextlib.suppress(OSError, ValueError, KeyError):   # mesmo sem a velocidade, dá para saber onde o modelo ficou
+            agora = carregado(c)
+            linhas.append(f'Graphics card holds: {agora[1]}% of {agora[0]}' if agora else 'Graphics card holds: no model loaded')
+
+    def bloco(titulo, texto):
+        if texto:
+            linhas.extend(['', f'[{titulo}]', *texto])
+    erro = r'(?i)\berror\b|exception|traceback|critical|fatal|panic'
+    so_tipo = r'^[\w.]*(Error|Exception)\b'
+    for n in precisa:
+        if not de_pe[n] and n in ('ollama', 'webui', 'autorizador'):
+            bloco(n + ' is down', final(n + '.log', 8, menos='server config'))
+    bloco('services', final('servicos.log', 12))
+    bloco('ollama', [re.sub(r'^time=\S+ ', '', x) for x in final('ollama.log', 10, r'level=(WARN|ERROR)|offload|panic', 'server config')])
+    if de_pe['webui']:
+        bloco('webui', final('webui.log', 8, erro))
+    for n in ('ollama', 'webui', 'autorizador'):
+        bloco(n + ' crashed before', final(n + '-caiu.log', 5, erro, 'server config'))
+    for n in ('navegador', 'windows', 'gmail'):
+        bloco(n, [re.match(so_tipo, x)[0] for a in (n + '-caiu.log', n + '.log') for x in final(a, 2, so_tipo)])
+    bloco('installation', final('instalacao.log', 8))
+    return limpar('\n'.join(linhas), c)
 
 
 def parar(estado):
@@ -492,7 +630,14 @@ def main(args):
     if acao == 'estado':
         c, estado = config(), ler(ESTADO, {})
         print(json.dumps({'config': c, 'necessarios': sorted(necessarios(c)),
-                          'servicos': {n: vivo(estado.get(n)) and responde(n, c['portas'][n]) for n in ORDEM}}))
+                          'servicos': {n: vivo(estado.get(n)) and responde(n, c['portas'][n]) for n in ORDEM},
+                          'placa': frase_placa(c)}))
+        return 0
+    if acao == 'placa':
+        print(frase_placa(config()))
+        return 0
+    if acao == 'diagnostico':
+        print(diagnostico())
         return 0
     if acao == 'vigiar':
         return vigiar()

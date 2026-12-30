@@ -1,7 +1,8 @@
 // Ícone do Pangloss ao lado do relógio. Mostra se ele está ligado, abre a conversa e o painel,
-// e pede ao app\servicos.py para religar o que tiver caído. Cada instalação tem o seu; dois não abrem na mesma pasta.
+// e pede ao app\servicos.py para religar o que tiver caído. Avisa quando há versão nova e, se a pessoa aceitar, a instala. Cada instalação tem o seu; dois não abrem na mesma pasta.
 // Não precisa de administrador. Compilado por gerar-instalador.ps1 com o compilador que já vem no Windows (C# 5).
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -12,6 +13,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -45,18 +47,27 @@ static class Programa {
 
 sealed class Bandeja : ApplicationContext {
     const string ChaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    // Onde ficam as versões publicadas. É uma leitura pública: não manda nada sobre a pessoa nem sobre o computador.
+    const string UltimaVersao = "https://api.github.com/repos/rubentrancoso/pangloss/releases/latest";
+    const string BaixarDe = "https://github.com/rubentrancoso/pangloss/releases/download/";
+    const string NomeInstalador = "PanglossSetup.exe";
+    const long MaiorInstalador = 200L * 1024 * 1024;
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
 
     sealed class Resultado { public int Codigo; public string Saida = "", Erro = ""; }
+    sealed class Novidade { public Version Versao; public string Endereco, Sha256; }
 
     readonly string raiz, nome, dados;
     readonly Dictionary<string, object> textos;
     readonly string lingua;
     readonly NotifyIcon icone;
     readonly Icon verde, amarelo, vermelho, cinza;
-    readonly ToolStripMenuItem estado, conversa, funcoes, chave, inicio, sair;
-    readonly System.Windows.Forms.Timer relogio;
-    bool conferindo, agindo, estavaBem;
+    readonly ToolStripMenuItem estado, placa, conversa, funcoes, novidade, chave, inicio, sair;
+    readonly System.Windows.Forms.Timer relogio, procura;
+    readonly Version versao;
+    Novidade nova;
+    Version avisada;
+    bool conferindo, agindo, estavaBem, balaoDaNova;
     int vez, falhas;
     DateTime esperar = DateTime.MinValue;
 
@@ -67,14 +78,21 @@ sealed class Bandeja : ApplicationContext {
         object l = null;
         if (config != null) config.TryGetValue("idioma", out l);
         lingua = l as string ?? "en";
+        object v = null;
+        var versoes = Ler(Path.Combine(raiz, @"app\versoes.json"));
+        if (versoes != null) versoes.TryGetValue("produto", out v);
+        Version.TryParse(v as string, out versao);
 
-        verde = Desenhar(Color.LimeGreen); amarelo = Desenhar(Color.Gold); vermelho = Desenhar(Color.Red); cinza = Desenhar(Color.Gray);
+        verde = Desenhar(Color.LimeGreen); amarelo = Desenhar(Color.Gold); vermelho = Desenhar(Color.Red); cinza = Desenhar(Color.DarkGray);
         var menu = new ContextMenuStrip();
-        menu.Items.Add(new ToolStripMenuItem(T("produto")) { Enabled = false });
+        menu.Items.Add(new ToolStripMenuItem(T("produto") + (versao == null ? "" : " " + versao)) { Enabled = false });
         menu.Items.Add(estado = new ToolStripMenuItem(T("painel.conferindo")) { Enabled = false });
+        menu.Items.Add(placa = new ToolStripMenuItem("") { Enabled = false, Visible = false });
+        menu.Items.Add(novidade = new ToolStripMenuItem("", null, delegate { Atualizar(); }) { Visible = false });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(conversa = new ToolStripMenuItem(T("painel.abrir"), null, delegate { Abrir(); }) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add(funcoes = new ToolStripMenuItem(T("bandeja.funcoes"), null, async delegate { await Script("painel.ps1"); }));
+        menu.Items.Add(new ToolStripMenuItem(T("bandeja.diagnostico"), null, async delegate { await Script("diagnostico.ps1"); }));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(chave = new ToolStripMenuItem(T("botao.ligar"), null, delegate { Alternar(); }));
         menu.Items.Add(inicio = new ToolStripMenuItem(T("bandeja.inicio"), null, delegate { MudarInicio(); }));
@@ -83,10 +101,12 @@ sealed class Bandeja : ApplicationContext {
         menu.Opening += delegate {
             chave.Text = T(Ligada() == null ? "botao.ligar" : "botao.desligar");
             inicio.Checked = !File.Exists(SemInicio);
-            conversa.Enabled = chave.Enabled = sair.Enabled = !agindo;
+            OlharPlaca();
+            conversa.Enabled = novidade.Enabled = chave.Enabled = sair.Enabled = !agindo;
         };
         icone = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
         icone.DoubleClick += delegate { Abrir(); };
+        icone.BalloonTipClicked += delegate { if (balaoDaNova) Atualizar(); };
         Mostrar(amarelo, "painel.conferindo");
 
         try { if (!File.Exists(SemInicio)) Registrar(true); } catch (Exception) { }
@@ -97,6 +117,10 @@ sealed class Bandeja : ApplicationContext {
         relogio.Tick += delegate { Conferir(); };
         relogio.Start();
         Conferir();
+        // A primeira procura espera o computador terminar de ligar; depois, de 15 em 15 minutos.
+        procura = new System.Windows.Forms.Timer { Interval = 60000 };
+        procura.Tick += delegate { procura.Interval = 15 * 60000; Procurar(); };
+        procura.Start();
     }
 
     string SemInicio { get { return Path.Combine(dados, "sem-inicio"); } }
@@ -117,15 +141,27 @@ sealed class Bandeja : ApplicationContext {
         return (linguas.TryGetValue(lingua, out frase) || linguas.TryGetValue("en", out frase)) ? (string)frase : qual;
     }
 
-    Icon Desenhar(Color cor) {
-        // O ícone do programa com uma bolinha no canto.
-        using (var original = new Icon(Path.Combine(raiz, @"app\icone.ico"), 32, 32))
-        using (var figura = new Bitmap(32, 32)) {
-            using (var g = Graphics.FromImage(figura)) {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.DrawIcon(original, new Rectangle(0, 0, 32, 32));
-                g.FillEllipse(Brushes.White, 14, 14, 18, 18);
-                using (var tinta = new SolidBrush(cor)) g.FillEllipse(tinta, 16, 16, 14, 14);
+    static Icon Desenhar(Color cor) {
+        // O ícone do programa, feito no tamanho exato do relógio (reduzir um maior deixa borrado), com a bolinha do estado no canto.
+        float t = SystemInformation.SmallIconSize.Width, canto = t * 0.44f, bola = t * 0.44f, borda = t / 16, x = t - bola;
+        using (var figura = new Bitmap((int)t, (int)t)) {
+            using (var g = Graphics.FromImage(figura))
+            using (var quadro = new GraphicsPath())
+            using (var estrela = new GraphicsPath())
+            using (var fundo = new LinearGradientBrush(new PointF(0, 0), new PointF(t, t), Color.FromArgb(124, 58, 237), Color.FromArgb(14, 116, 214)))
+            using (var escuro = new SolidBrush(Color.FromArgb(32, 32, 32)))
+            using (var tinta = new SolidBrush(cor)) {
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                quadro.AddArc(0, 0, canto, canto, 180, 90); quadro.AddArc(t - canto, 0, canto, canto, 270, 90);
+                quadro.AddArc(t - canto, t - canto, canto, canto, 0, 90); quadro.AddArc(0, t - canto, canto, canto, 90, 90);
+                quadro.CloseFigure(); g.FillPath(fundo, quadro);
+                // A estrela fica acima e à esquerda, para a bolinha não a cobrir, e mais cheia, para se ver bem pequena.
+                float c = t * 0.42f, r = t * 0.40f, f = r * 0.26f;
+                estrela.AddBezier(c, c - r, c, c - f, c + f, c, c + r, c); estrela.AddBezier(c + r, c, c + f, c, c, c + f, c, c + r);
+                estrela.AddBezier(c, c + r, c, c + f, c - f, c, c - r, c); estrela.AddBezier(c - r, c, c - f, c, c, c - f, c, c - r);
+                g.FillPath(Brushes.White, estrela);
+                g.FillEllipse(escuro, x - borda, x - borda, bola + 2 * borda, bola + 2 * borda);
+                g.FillEllipse(tinta, x, x, bola, bola);
             }
             IntPtr h = figura.GetHicon();
             try { using (var i = Icon.FromHandle(h)) return (Icon)i.Clone(); } finally { DestroyIcon(h); }
@@ -140,6 +176,7 @@ sealed class Bandeja : ApplicationContext {
     }
 
     void Avisar(string texto, ToolTipIcon tipo) {
+        balaoDaNova = false;
         icone.ShowBalloonTip(10000, T("produto"), texto.Length > 250 ? texto.Substring(0, 250) : texto, tipo);
     }
 
@@ -244,6 +281,14 @@ sealed class Bandeja : ApplicationContext {
         await Agir(() => Script("abrir.ps1"), "bandeja.trabalhando");
     }
 
+    // A linha do menu que diz se a placa de vídeo está em uso. Só é conferida quando o menu abre.
+    async void OlharPlaca() {
+        if (Ligada() == null) { placa.Visible = false; return; }
+        var r = await Servicos("placa");
+        placa.Text = r.Saida.Trim();
+        placa.Visible = r.Codigo == 0 && placa.Text.Length > 0;
+    }
+
     async void Alternar() {
         bool ligar = Ligada() == null;
         await Agir(() => Servicos(ligar ? "iniciar" : "parar"), "bandeja.trabalhando");
@@ -251,6 +296,87 @@ sealed class Bandeja : ApplicationContext {
 
     async void DesligarESair() {
         if (await Agir(() => Servicos("parar"), "bandeja.trabalhando")) ExitThread();
+    }
+
+    static HttpWebRequest Pedir(string endereco) {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        var pedido = (HttpWebRequest)WebRequest.Create(endereco);
+        pedido.UserAgent = "Pangloss"; pedido.Timeout = 30000; pedido.ReadWriteTimeout = 60000;
+        return pedido;
+    }
+
+    // A última versão publicada, ou nada se não houver internet ou se a resposta não for a esperada.
+    static Novidade Buscar() {
+        try {
+            Dictionary<string, object> d;
+            using (var r = Pedir(UltimaVersao).GetResponse())
+            using (var t = new StreamReader(r.GetResponseStream(), Encoding.UTF8))
+                d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(t.ReadToEnd());
+            if ((bool)d["draft"] || (bool)d["prerelease"]) return null;
+            var n = new Novidade { Versao = Version.Parse(((string)d["tag_name"]).TrimStart('v')) };
+            foreach (Dictionary<string, object> a in (IEnumerable)d["assets"]) {
+                string soma = a["digest"] as string, de = a["browser_download_url"] as string;
+                if ((string)a["name"] != NomeInstalador || soma == null || !soma.StartsWith("sha256:") || de == null || !de.StartsWith(BaixarDe)) continue;
+                n.Endereco = de; n.Sha256 = soma.Substring(7);
+                return n;
+            }
+        } catch (Exception) { }
+        return null;
+    }
+
+    async void Procurar() {
+        if (versao == null || agindo) return;
+        var n = await Task.Run(() => Buscar());
+        if (n == null) return;
+        // Uma atualização que foi interrompida (faltou luz, por exemplo) é oferecida de novo.
+        bool interrompida = File.Exists(Path.Combine(raiz, @"antes\em-andamento"));
+        if (n.Versao < versao || (n.Versao == versao && !interrompida)) { nova = null; novidade.Visible = false; return; }
+        nova = n;
+        novidade.Text = string.Format(T("bandeja.atualizar"), n.Versao);
+        novidade.Visible = true;
+        if (agindo || n.Versao.Equals(avisada)) return;   // um aviso por versão; depois fica só no menu
+        avisada = n.Versao;
+        Avisar(string.Format(T("bandeja.nova"), n.Versao), ToolTipIcon.Info);
+        balaoDaNova = true;
+    }
+
+    async void Atualizar() {
+        var n = nova;
+        if (n == null || agindo) return;
+        balaoDaNova = false;
+        using (var frente = new Form { TopMost = true })   // sem isto a pergunta pode abrir atrás das outras janelas
+            if (MessageBox.Show(frente, string.Format(T("bandeja.confirmar"), n.Versao), T("produto"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+        await Agir(() => Task.Run(() => Baixar(n)), "bandeja.baixando");
+    }
+
+    // Baixa, confere e abre o instalador novo, que faz a troca na mesma pasta. Este ícone é fechado por ele.
+    Resultado Baixar(Novidade n) {
+        string pasta = Path.Combine(raiz, @"cache\nova"), destino = Path.Combine(pasta, NomeInstalador);
+        try {
+            Directory.CreateDirectory(pasta);
+            using (var r = Pedir(n.Endereco).GetResponse())
+            using (var de = r.GetResponseStream())
+            using (var para = File.Create(destino)) {
+                var parte = new byte[81920];
+                long total = 0;
+                for (int lidos; (lidos = de.Read(parte, 0, parte.Length)) > 0; ) {
+                    if ((total += lidos) > MaiorInstalador) throw new InvalidDataException();
+                    para.Write(parte, 0, lidos);
+                }
+            }
+            string soma;
+            using (var sha = SHA256.Create())
+            using (var f = File.OpenRead(destino)) soma = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "");
+            if (!soma.Equals(n.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
+            var i = new ProcessStartInfo(destino) { UseShellExecute = false, WorkingDirectory = Environment.SystemDirectory };
+            i.EnvironmentVariables["PANGLOSS_PASTA"] = raiz;
+            i.EnvironmentVariables["PANGLOSS_ATUALIZAR"] = "1";
+            using (Process.Start(i)) { }
+            return new Resultado();
+        } catch (Exception) {
+            try { File.Delete(destino); } catch (Exception) { }
+            return new Resultado { Codigo = 1, Erro = T("bandeja.nao_baixou") };
+        }
     }
 
     void Registrar(bool sim) {
@@ -269,6 +395,7 @@ sealed class Bandeja : ApplicationContext {
 
     protected override void ExitThreadCore() {
         if (relogio != null) relogio.Stop();
+        if (procura != null) procura.Stop();
         icone.Visible = false; icone.Dispose();
         base.ExitThreadCore();
     }
