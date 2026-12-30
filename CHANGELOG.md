@@ -4,6 +4,11 @@
 
 ## English
 
+### 0.3.4
+
+- **One chat window.** Opening the chat when it is already open now brings that window to the front instead of opening a second one.
+- **The chat follows the update.** If the chat is open when you update, its window closes and opens again at the end, already on the new version. If the update fails or is cancelled, it opens again on the version you had.
+
 ### 0.3.3
 
 - **New versions show up sooner.** Pangloss now checks every 5 minutes instead of 15, and also when the computer wakes up and when you open the menu of the icon next to the clock. The menu shows when it last checked and how many minutes are left until the next check.
@@ -61,6 +66,11 @@
 
 ## Português
 
+### 0.3.4
+
+- **Uma janela de conversa só.** Abrir a conversa quando ela já está aberta agora traz essa janela para a frente, em vez de abrir uma segunda.
+- **A conversa acompanha a atualização.** Se a conversa estiver aberta quando você atualizar, a janela fecha e abre de novo no final, já na versão nova. Se a atualização falhar ou for cancelada, ela abre de novo na versão que você tinha.
+
 ### 0.3.3
 
 - **Versão nova aparece mais cedo.** O Pangloss agora verifica a cada 5 minutos, em vez de 15, e também quando o computador acorda e quando você abre o menu do ícone ao lado do relógio. O menu mostra quando foi a última verificação e quantos minutos faltam para a próxima.
@@ -117,6 +127,11 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.4
+
+- **Nur ein Chatfenster.** Wenn der Chat schon offen ist, holt das Öffnen jetzt dieses Fenster nach vorn, statt ein zweites zu öffnen.
+- **Der Chat geht mit der Aktualisierung mit.** Ist der Chat beim Aktualisieren offen, schließt sich das Fenster und öffnet sich am Ende wieder, schon mit der neuen Version. Schlägt die Aktualisierung fehl oder wird sie abgebrochen, öffnet er sich wieder mit der bisherigen Version.
 
 ### 0.3.3
 

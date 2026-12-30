@@ -224,12 +224,44 @@ function Find-Navegador {
     }
 }
 
+function Get-NavegadorConversa([string]$Raiz) {
+    # O navegador aberto com o perfil desta instalação. O do dia a dia da pessoa, e o que a IA usa, ficam de fora.
+    $perfil = (Join-Path $Raiz.TrimEnd('\') 'dados\janela')
+    Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" |
+        Where-Object { $_.CommandLine -and $_.CommandLine -notmatch ' --type=' -and $_.CommandLine -match ([regex]::Escape($perfil) + '["\\\s]*(\s|$)') } |
+        ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
+}
+function Show-Conversa([string]$Raiz) {
+    # Já há uma conversa aberta? Traz para a frente, em vez de abrir outra.
+    $aberta = Get-NavegadorConversa $Raiz | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+    if (-not $aberta) { return $false }
+    $janela = Add-Type -Name Frente -Namespace Pangloss -PassThru -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr janela);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr janela, int como);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr janela);
+'@
+    if ($janela::IsIconic($aberta.MainWindowHandle)) { [void]$janela::ShowWindow($aberta.MainWindowHandle, 9) }
+    [void]$janela::SetForegroundWindow($aberta.MainWindowHandle)
+    $true
+}
+function Close-Conversa([string]$Raiz) {
+    # Pede para fechar, como no X de cada janela. O que não fechar em alguns segundos é encerrado.
+    for ($i = 0; $i -lt 20; $i++) {
+        $abertas = @(Get-NavegadorConversa $Raiz)
+        if (-not $abertas) { return }
+        $abertas | ForEach-Object { [void]$_.CloseMainWindow() }
+        Start-Sleep -Milliseconds 250
+    }
+    Get-NavegadorConversa $Raiz | Stop-Process -Force -ErrorAction SilentlyContinue
+}
+
 function Open-Conversa([string]$Raiz) {
     $c = Read-Json (Join-Path $Raiz 'dados\config.json')
     $url = "http://127.0.0.1:$($c.portas.webui)/?lng=$Cultura"
     # O ícone ao lado do relógio põe o nome e o ícone do Pangloss na janela que vai abrir e procura versão nova.
     $aviso = $null
     if ([Threading.EventWaitHandle]::TryOpenExisting((Get-NomeBandeja $Raiz) + ' conversa', [ref]$aviso)) { [void]$aviso.Set(); $aviso.Dispose() }
+    if (Show-Conversa $Raiz) { return }
     $n = Find-Navegador
     if (-not $n) { Start-Process $url; return }
     # Janela própria, com histórico e login guardados dentro da instalação: a limpeza leva tudo junto.

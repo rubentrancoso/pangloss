@@ -397,6 +397,7 @@ sealed class Bandeja : ApplicationContext {
         if (config == null || !config.ContainsKey("escolhido")) { await Agir(() => Script("abrir.ps1"), "bandeja.trabalhando"); return; }   // abre as funções, para escolher
         using (var j = new Andamento(T("produto"), Icon.ExtractAssociatedIcon(Application.ExecutablePath), T("produto"), T(Ligada() == null ? "painel.ligando" : "bandeja.abrindo"))) {
             j.Show(); j.Activate();
+            AllowSetForegroundWindow(-1);   // se a conversa já estiver aberta, é o script que a traz para a frente
             await Agir(() => Script("abrir.ps1"), "bandeja.trabalhando");
         }
     }

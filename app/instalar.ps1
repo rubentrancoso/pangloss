@@ -252,6 +252,7 @@ try {
     # ---- 2. Pasta, marca, atalhos. A limpeza já funciona a partir daqui, mesmo se a instalação parar no meio.
     Step-Etapa (T 'etapa.pasta')
     Stop-Bandeja $Raiz   # senão ela religaria o que vamos desligar
+    Close-Conversa $Raiz   # a página é da versão que vai sair; quem abre a nova é a janela do instalador
     $registrar = -not $SemAtalhos -and (-not $Atualizar -or (Test-Registrada))
     # Já existe uma versão completa aqui: daqui em diante, se algo falhar, ela volta como estava.
     $completa = (Test-Instalacao $Raiz) -and (Test-Path -LiteralPath (Join-Path $Raiz 'uninstall.exe')) -and (Test-Path -LiteralPath (Join-Path $programas 'webui\.versao'))

@@ -200,7 +200,15 @@ function Stop-Motor {
     if ($script:motor -and -not $script:motor.HasExited) { Start-Process "$env:SystemRoot\System32\taskkill.exe" "/PID $($script:motor.Id) /T /F" -WindowStyle Hidden -Wait }
     $relogio.Stop()
 }
+function Restore-Conversa {
+    # A conversa que estava aberta foi fechada para a troca: volta agora, na versão que ficou.
+    if (-not $script:conversaAberta -or (Test-PelaMetade) -or -not (Test-Path -LiteralPath (Join-Path $pasta.Text 'app\abrir.ps1'))) { return }
+    $script:conversaAberta = $false
+    $j.TopMost = $true   # a conversa abre por trás, e o resultado continua à vista
+    Start-Process $PowerShellExe "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$($pasta.Text.TrimEnd('\'))\app\abrir.ps1`"" -WorkingDirectory $env:SystemRoot -WindowStyle Hidden
+}
 function Start-Instalacao {
+    if (Get-NavegadorConversa $pasta.Text) { $script:conversaAberta = $true }
     Remove-Item -LiteralPath $andamento -ErrorAction SilentlyContinue
     Set-Livre $false
     $barra.Value = 0
@@ -228,6 +236,7 @@ $relogio.Add_Tick({
         $script:momento = 'feito'; $script:feito = $true; $script:medido = $a.resultado
         $acao.Enabled = $lingua.Enabled = $true
         Update-Textos
+        Restore-Conversa
         return
     }
     # A janela nunca fecha por causa de um erro: mostra o motivo e oferece tentar de novo ali mesmo.
@@ -305,5 +314,6 @@ $j.Add_FormClosing({
         }
     }
     Remove-Item -LiteralPath $andamento, "$andamento.tmp" -ErrorAction SilentlyContinue
+    Restore-Conversa   # falhou ou foi cancelada: a conversa também volta, na versão anterior
 })
 [void]$j.ShowDialog()
