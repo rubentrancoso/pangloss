@@ -17,7 +17,7 @@ $diferenca = Compare-Object $lista $achados
 if ($diferenca) { throw "A lista do pacote não bate com a pasta app: $(($diferenca | ForEach-Object { $_.InputObject + ' ' + $_.SideIndicator }) -join ', ')" }
 
 $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$comum = '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/codepage:65001', "/win32icon:$(Join-Path $app 'icone.ico')", '/r:System.Windows.Forms.dll', '/r:System.Core.dll'
+$comum = '/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/codepage:65001', "/win32icon:$(Join-Path $app 'icone.ico')", '/r:System.Windows.Forms.dll', '/r:System.Core.dll', '/r:System.Drawing.dll'
 # O ícone ao lado do relógio vai dentro do pacote, como app\Pangloss.exe.
 $bandeja = Join-Path $saida 'Pangloss.exe'
 & (Join-Path $PSScriptRoot 'compilar-bandeja.ps1') -Saida $bandeja

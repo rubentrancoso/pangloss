@@ -10,6 +10,9 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Drawing;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Pangloss")]
@@ -24,13 +27,28 @@ static class Instalador {
         else MessageBox.Show("The installer could not open. Check that there is free disk space and try again.\n\n(" + e.GetType().Name + ")", "Pangloss");
     }
 
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processo);
+
+    // O Windows leva alguns segundos para abrir a janela de verdade, ainda mais com o antivírus olhando: isto aparece na hora.
+    static Form Abertura() {
+        string lingua = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        var f = new Form { Text = "Pangloss", ClientSize = new Size(360, 92), FormBorderStyle = FormBorderStyle.FixedSingle, ControlBox = false, StartPosition = FormStartPosition.CenterScreen,
+            BackColor = Color.White, Font = new Font("Segoe UI", 10), Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) };
+        f.Controls.Add(new Label { Text = lingua == "pt" ? "Abrindo o Pangloss..." : lingua == "de" ? "Pangloss wird geöffnet..." : "Opening Pangloss...", Location = new Point(20, 16), Size = new Size(320, 24) });
+        f.Controls.Add(new ProgressBar { Location = new Point(20, 50), Size = new Size(320, 18), Style = ProgressBarStyle.Marquee });
+        f.Show(); f.Activate(); Application.DoEvents();
+        return f;
+    }
+
     static string Aspas(string a) { return "'" + a.Replace("'", "''") + "'"; }
 
     [STAThread]
     static int Main(string[] args) {
         string pasta = Path.Combine(Path.GetTempPath(), "pangloss-" + Guid.NewGuid().ToString("N"));
         bool entregue = false;
+        Form abertura = null;
         try {
+            if (args.Length == 0 && Environment.GetEnvironmentVariable("PANGLOSS_SEM_ABERTURA") != "1") { Application.EnableVisualStyles(); abertura = Abertura(); }
             Directory.CreateDirectory(pasta);
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.zip"))
             using (var z = new ZipArchive(s)) z.ExtractToDirectory(pasta);
@@ -56,15 +74,26 @@ static class Instalador {
                     if (Path.GetFileName(eu).Equals("uninstall.exe", StringComparison.OrdinalIgnoreCase)) inicio.EnvironmentVariables["PANGLOSS_SO_TIRAR"] = "1";
                 }
             }
+            string sinal = "Pangloss pronto " + Path.GetFileName(pasta);
+            if (janela) inicio.EnvironmentVariables["PANGLOSS_PRONTO"] = sinal;
+            using (var pronto = new EventWaitHandle(false, EventResetMode.ManualReset, sinal))
             using (var p = Process.Start(inicio)) {
-                if (janela) { entregue = true; return 0; }
+                if (janela) {
+                    entregue = true;
+                    AllowSetForegroundWindow(-1);
+                    // Só sai quando a janela aparecer (ou desistir): o ícone ao lado do relógio também espera por isto.
+                    for (var t = Stopwatch.StartNew(); t.Elapsed.TotalSeconds < 120 && !pronto.WaitOne(30) && !p.HasExited; ) Application.DoEvents();
+                    return 0;
+                }
                 p.WaitForExit();
                 return p.ExitCode;
             }
         } catch (Exception e) {
+            if (abertura != null) abertura.Close();
             if (args.Length == 0) Avisar(e);
             return 1;
         } finally {
+            if (abertura != null) abertura.Dispose();
             if (!entregue) try { Directory.Delete(pasta, true); } catch { }
         }
     }

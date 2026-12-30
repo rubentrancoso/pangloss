@@ -4,6 +4,12 @@
 
 ## English
 
+### 0.2.1
+
+- **Windows notification.** When a new version comes out, Windows shows a notification with **Update** and **Later**. It stays on the screen until you answer. The item in the menu of the icon next to the clock is still there.
+- **Download on screen.** As soon as you confirm the update, a small window shows the progress of the download, says that the installer is about to open and goes away when it does.
+- **Opening sign.** `PanglossSetup.exe` now shows "Opening Pangloss..." right away, instead of leaving you waiting with nothing on the screen.
+
 ### 0.2.0
 
 - **Optimized for your computer.** At the end of the installation Pangloss recognizes the graphics card, its free memory and the processor, tries several ways of running the model and keeps the fastest one it measured. If there is room left on the card, conversations can also be longer. It takes a few minutes.
@@ -30,6 +36,12 @@
 
 ## Português
 
+### 0.2.1
+
+- **Aviso do Windows.** Quando sai uma versão nova, o Windows mostra um aviso com **Atualizar** e **Depois**. Ele fica na tela até você responder. O item no menu do ícone ao lado do relógio continua lá.
+- **Download na tela.** Assim que você confirma a atualização, uma janelinha mostra o andamento do download, avisa que o instalador vai abrir e some quando ele aparece.
+- **Sinal de abertura.** O `PanglossSetup.exe` agora mostra "Abrindo o Pangloss..." na hora, em vez de deixar você esperando sem nada na tela.
+
 ### 0.2.0
 
 - **Otimizado para o seu computador.** No fim da instalação, o Pangloss reconhece a placa de vídeo, a memória livre dela e o processador, experimenta vários modos de rodar o modelo e guarda o mais rápido que mediu. Se sobrar espaço na placa, as conversas também podem ficar mais longas. Leva alguns minutos.
@@ -55,6 +67,12 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.2.1
+
+- **Windows-Benachrichtigung.** Erscheint eine neue Version, zeigt Windows eine Benachrichtigung mit **Aktualisieren** und **Später**. Sie bleibt auf dem Bildschirm, bis Sie antworten. Der Eintrag im Menü des Symbols neben der Uhr ist weiterhin da.
+- **Download auf dem Bildschirm.** Sobald Sie das Update bestätigen, zeigt ein kleines Fenster den Fortschritt des Downloads, kündigt das Installationsprogramm an und verschwindet, wenn es erscheint.
+- **Hinweis beim Öffnen.** `PanglossSetup.exe` zeigt jetzt sofort „Pangloss wird geöffnet...“, statt Sie ohne Anzeige warten zu lassen.
 
 ### 0.2.0
 

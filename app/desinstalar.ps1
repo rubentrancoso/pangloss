@@ -37,6 +37,8 @@ for ($i = 0; $i -lt 5; $i++) {
 # 2. Atalhos e lista de programas do Windows, só se forem desta instalação.
 Remove-Atalhos $Raiz
 Get-InicioDaPasta $Raiz | ForEach-Object { Remove-ItemProperty -Path $ChaveInicio -Name $_ -Force }
+# As notificações: o nome e o ícone que o Bandeja.cs registra, e a preferência que o Windows guarda.
+'Classes\AppUserModelId\Pangloss', 'Microsoft\Windows\CurrentVersion\Notifications\Settings\Pangloss' | ForEach-Object { Remove-Item -Path "HKCU:\Software\$_" -Recurse -Force -ErrorAction SilentlyContinue }
 $registrada = (Get-ItemProperty -Path $ChaveWindows -ErrorAction SilentlyContinue).InstallLocation -eq $Raiz
 if ($registrada) { Remove-Item -Path $ChaveWindows -Recurse -Force }
 

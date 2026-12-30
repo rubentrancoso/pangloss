@@ -15,6 +15,7 @@ $script:motor = $null
 Set-Idioma '' $pastaInicial
 $soTirar = $env:PANGLOSS_SO_TIRAR -eq '1' -and (Test-Instalacao $pastaInicial)   # aberto pelo uninstall.exe
 $atualizar = $env:PANGLOSS_ATUALIZAR -eq '1' -and (Test-Instalacao $pastaInicial)   # aberto pelo ícone ao lado do relógio
+$pronto = $env:PANGLOSS_PRONTO   # o sinal que o PanglossSetup.exe espera para fechar a janelinha dele
 Remove-Item Env:PANGLOSS_* -ErrorAction SilentlyContinue   # valem só para esta janela, não para o que ela abrir
 $versaoNova = (Read-Json (Join-Path $PSScriptRoot 'versoes.json')).produto
 function Test-PelaMetade { Test-Path -LiteralPath (Join-Path $pasta.Text 'antes\em-andamento') }   # a troca não terminou nem voltou atrás
@@ -138,7 +139,11 @@ function Update-Textos {
 }
 $lista.Add_SelectedIndexChanged({ Update-Modelo })
 $lista.Add_MouseUp({ if (-not $lista.SelectedIndices.Count) { Select-Modelo $script:escolha } })   # clique no vazio não desmarca
-$j.Add_Shown({ if ($atualizar) { $j.Activate(); Start-Instalacao } else { $lista.EnsureVisible($script:escolha) } })
+$j.Add_Shown({
+    $j.Refresh()
+    if ($pronto) { try { $s = [Threading.EventWaitHandle]::OpenExisting($pronto); [void]$s.Set(); $s.Dispose() } catch {} }
+    if ($atualizar) { $j.Activate(); Start-Instalacao } else { $lista.EnsureVisible($script:escolha) }
+})
 Update-Textos
 if (-not $atualizar) { Update-Pasta }
 $pasta.Add_TextChanged({ $script:momento = 'inicio'; Update-Textos; Update-Pasta })

@@ -20,6 +20,8 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using Windows.Data.Xml.Dom;
+using Windows.UI.Notifications;
 
 [assembly: AssemblyTitle("Pangloss")]
 [assembly: AssemblyProduct("Pangloss")]
@@ -45,14 +47,45 @@ static class Programa {
     }
 }
 
+// Do "sim" até a janela do atualizador aparecer: mostra o download e avisa que o instalador vai começar.
+sealed class Andamento : Form {
+    readonly Label fala;
+    readonly ProgressBar barra;
+
+    public Andamento(string nome, Icon icone, string titulo, string texto) {
+        SuspendLayout();
+        AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+        Text = nome; Icon = icone; BackColor = Color.White; Font = new Font("Segoe UI", 10);
+        FormBorderStyle = FormBorderStyle.FixedSingle; ControlBox = false; StartPosition = FormStartPosition.CenterScreen;
+        ClientSize = new Size(440, 142);
+        Controls.Add(new Label { Text = titulo, Location = new Point(20, 16), Size = new Size(400, 28), Font = new Font("Segoe UI Semibold", 12) });
+        Controls.Add(barra = new ProgressBar { Location = new Point(20, 54), Size = new Size(400, 18), Maximum = 1000, Style = ProgressBarStyle.Marquee });
+        Controls.Add(fala = new Label { Text = texto, Location = new Point(20, 82), Size = new Size(400, 46) });
+        ResumeLayout(false); PerformAutoScale();
+    }
+
+    // Pode ser chamado de qualquer linha de execução. Sem medida (menos de zero), a barra só se mexe.
+    public void Passo(string texto, int milesimos) {
+        try {
+            BeginInvoke((Action)delegate {
+                fala.Text = texto;
+                barra.Style = milesimos < 0 ? ProgressBarStyle.Marquee : ProgressBarStyle.Continuous;
+                if (milesimos >= 0) barra.Value = Math.Min(1000, milesimos);
+            });
+        } catch (InvalidOperationException) { }   // a janela já fechou
+    }
+}
+
 sealed class Bandeja : ApplicationContext {
     const string ChaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run";
     // Onde ficam as versões publicadas. É uma leitura pública: não manda nada sobre a pessoa nem sobre o computador.
     const string UltimaVersao = "https://api.github.com/repos/rubentrancoso/pangloss/releases/latest";
     const string BaixarDe = "https://github.com/rubentrancoso/pangloss/releases/download/";
     const string NomeInstalador = "PanglossSetup.exe";
+    const string IdAvisos = "Pangloss";   // o mesmo das janelas, em comum.ps1; o desinstalar.ps1 apaga o registro dele
     const long MaiorInstalador = 200L * 1024 * 1024;
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processo);
 
     sealed class Resultado { public int Codigo; public string Saida = "", Erro = ""; }
     sealed class Novidade { public Version Versao; public string Endereco, Sha256; }
@@ -65,10 +98,12 @@ sealed class Bandeja : ApplicationContext {
     readonly ToolStripMenuItem estado, placa, conversa, funcoes, novidade, otimizar, chave, inicio, sair;
     readonly System.Windows.Forms.Timer relogio, procura;
     readonly Version versao;
+    readonly SynchronizationContext tela;
+    object aviso;   // a notificação na tela: guardada para o clique continuar chegando
     Novidade nova;
     Version avisada;
-    bool conferindo, agindo, estavaBem, balaoDaNova;
-    int vez, falhas;
+    bool conferindo, agindo, estavaBem, balaoDaNova, perguntando;
+    int vez, falhas, semResposta;
     DateTime esperar = DateTime.MinValue;
 
     public Bandeja(string raiz, string nome, WaitHandle fechar) {
@@ -112,16 +147,16 @@ sealed class Bandeja : ApplicationContext {
         Mostrar(amarelo, "painel.conferindo");
 
         try { if (!File.Exists(SemInicio)) Registrar(true); } catch (Exception) { }
-        var tela = SynchronizationContext.Current;
+        tela = SynchronizationContext.Current;
         ThreadPool.RegisterWaitForSingleObject(fechar, delegate { tela.Post(delegate { ExitThread(); }, null); }, null, -1, true);
         if (config == null || !config.ContainsKey("escolhido")) Avisar(T("bandeja.aqui"), ToolTipIcon.Info);
         relogio = new System.Windows.Forms.Timer { Interval = 10000 };
         relogio.Tick += delegate { Conferir(); };
         relogio.Start();
         Conferir();
-        // A primeira procura espera o computador terminar de ligar; depois, de 15 em 15 minutos.
-        procura = new System.Windows.Forms.Timer { Interval = 60000 };
-        procura.Tick += delegate { procura.Interval = 15 * 60000; Procurar(); };
+        // A primeira procura espera a internet do computador recém-ligado; depois, de 15 em 15 minutos.
+        procura = new System.Windows.Forms.Timer { Interval = 20000 };
+        procura.Tick += delegate { Procurar(); };
         procura.Start();
     }
 
@@ -342,30 +377,73 @@ sealed class Bandeja : ApplicationContext {
 
     async void Procurar() {
         if (versao == null || agindo) return;
+        procura.Interval = 60000;
         var n = await Task.Run(() => Buscar());
+        if (n == null && ++semResposta < 5) return;   // ainda sem internet: tenta de novo em um minuto
+        semResposta = 0;
+        procura.Interval = 15 * 60000;
         if (n == null) return;
         // Uma atualização que foi interrompida (faltou luz, por exemplo) é oferecida de novo.
         bool interrompida = File.Exists(Path.Combine(raiz, @"antes\em-andamento"));
-        if (n.Versao < versao || (n.Versao == versao && !interrompida)) { nova = null; novidade.Visible = false; return; }
+        if (n.Versao < versao || (n.Versao == versao && !interrompida)) { nova = null; novidade.Visible = false; TirarNotificacao(); return; }
         nova = n;
         novidade.Text = string.Format(T("bandeja.atualizar"), n.Versao);
         novidade.Visible = true;
         if (agindo || n.Versao.Equals(avisada)) return;   // um aviso por versão; depois fica só no menu
         avisada = n.Versao;
-        Avisar(string.Format(T("bandeja.nova"), n.Versao), ToolTipIcon.Info);
-        balaoDaNova = true;
+        try { Notificar(n.Versao); }
+        catch (Exception) {
+            // Sem as notificações do Windows, fica o balão do ícone, que some sozinho em segundos.
+            Avisar(string.Format(T("bandeja.nova"), n.Versao), ToolTipIcon.Info);
+            balaoDaNova = true;
+        }
+    }
+
+    string MarcaDoAviso { get { return "p" + raiz.ToLowerInvariant().GetHashCode().ToString("x"); } }   // uma por instalação
+
+    // Notificação do Windows com botões. Fica na tela até a pessoa responder: para isso o Windows exige um botão "background".
+    void Notificar(Version v) {
+        using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\AppUserModelId\" + IdAvisos)) {
+            k.SetValue("DisplayName", T("produto"));
+            k.SetValue("IconUri", Path.Combine(raiz, @"app\icone.ico"));
+        }
+        Func<string, string> x = System.Security.SecurityElement.Escape;
+        var d = new XmlDocument();
+        d.LoadXml("<toast scenario=\"reminder\" launch=\"atualizar\"><visual><binding template=\"ToastGeneric\"><text>" + x(string.Format(T("bandeja.nova_titulo"), v)) +
+            "</text><text>" + x(T("bandeja.nova_texto")) + "</text></binding></visual><actions><action content=\"" + x(T("bandeja.nova_sim")) +
+            "\" arguments=\"atualizar\" activationType=\"background\"/><action content=\"" + x(T("bandeja.nova_depois")) + "\" arguments=\"dismiss\" activationType=\"system\"/></actions></toast>");
+        var t = new ToastNotification(d) { Tag = MarcaDoAviso, Group = "atualizacao" };
+        t.Activated += (quem, e) => {   // o Windows também avisa quando se clica em "Depois"
+            var clique = e as ToastActivatedEventArgs;
+            if (clique == null || clique.Arguments != "dismiss") tela.Post(delegate { Atualizar(); }, null);
+        };
+        ToastNotificationManager.CreateToastNotifier(IdAvisos).Show(t);
+        aviso = t;
+    }
+
+    // Depois de respondida, com o ícone fechado ou já na versão nova, a notificação não serve mais.
+    void TirarNotificacao() {
+        aviso = null;
+        try { ToastNotificationManager.History.Remove(MarcaDoAviso, "atualizacao", IdAvisos); } catch (Exception) { }
     }
 
     async void Atualizar() {
         var n = nova;
-        if (n == null || agindo) return;
+        if (n == null || agindo || perguntando) return;
         balaoDaNova = false;
-        if (!Perguntar(string.Format(T("bandeja.confirmar"), n.Versao))) return;
-        await Agir(() => Task.Run(() => Baixar(n)), "bandeja.baixando");
+        TirarNotificacao();
+        perguntando = true;
+        try { if (!Perguntar(string.Format(T("bandeja.confirmar"), n.Versao))) return; } finally { perguntando = false; }
+        if (agindo) return;
+        using (var j = new Andamento(T("produto"), Icon.ExtractAssociatedIcon(Application.ExecutablePath), string.Format(T("bandeja.atualizando"), n.Versao), T("bandeja.conectando"))) {
+            j.TopMost = true; j.Show(); j.Activate(); j.TopMost = false;   // aparece na frente, mas não cobre a janela do atualizador
+            if (!await Agir(() => Task.Run(() => Baixar(n, j.Passo)), "bandeja.baixando"))
+                MessageBox.Show(j.IsDisposed ? null : j, T("bandeja.nao_baixou"), T("produto"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     // Baixa, confere e abre o instalador novo, que faz a troca na mesma pasta. Este ícone é fechado por ele.
-    Resultado Baixar(Novidade n) {
+    Resultado Baixar(Novidade n, Action<string, int> passo) {
         string pasta = Path.Combine(raiz, @"cache\nova"), destino = Path.Combine(pasta, NomeInstalador);
         try {
             Directory.CreateDirectory(pasta);
@@ -373,12 +451,17 @@ sealed class Bandeja : ApplicationContext {
             using (var de = r.GetResponseStream())
             using (var para = File.Create(destino)) {
                 var parte = new byte[81920];
-                long total = 0;
+                long total = 0, tamanho = r.ContentLength;
+                var ritmo = Stopwatch.StartNew();
                 for (int lidos; (lidos = de.Read(parte, 0, parte.Length)) > 0; ) {
                     if ((total += lidos) > MaiorInstalador) throw new InvalidDataException();
                     para.Write(parte, 0, lidos);
+                    if (ritmo.ElapsedMilliseconds < 50 && total != tamanho) continue;
+                    ritmo.Restart();
+                    if (tamanho > 0) passo(string.Format(T("bandeja.progresso"), total / 1024, tamanho / 1024), (int)(total * 1000 / tamanho));
                 }
             }
+            passo(T("bandeja.vai_abrir"), 1000);
             string soma;
             using (var sha = SHA256.Create())
             using (var f = File.OpenRead(destino)) soma = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "");
@@ -386,11 +469,14 @@ sealed class Bandeja : ApplicationContext {
             var i = new ProcessStartInfo(destino) { UseShellExecute = false, WorkingDirectory = Environment.SystemDirectory };
             i.EnvironmentVariables["PANGLOSS_PASTA"] = raiz;
             i.EnvironmentVariables["PANGLOSS_ATUALIZAR"] = "1";
-            using (Process.Start(i)) { }
+            i.EnvironmentVariables["PANGLOSS_SEM_ABERTURA"] = "1";   // a janela de andamento já está na tela
+            AllowSetForegroundWindow(-1);
+            // Ele só termina depois que a janela do atualizador apareceu: aí esta pode sumir.
+            using (var p = Process.Start(i)) p.WaitForExit(120000);
             return new Resultado();
         } catch (Exception) {
             try { File.Delete(destino); } catch (Exception) { }
-            return new Resultado { Codigo = 1, Erro = T("bandeja.nao_baixou") };
+            return new Resultado { Codigo = 1 };   // quem mostra o erro é o Atualizar
         }
     }
 
@@ -411,6 +497,7 @@ sealed class Bandeja : ApplicationContext {
     protected override void ExitThreadCore() {
         if (relogio != null) relogio.Stop();
         if (procura != null) procura.Stop();
+        TirarNotificacao();
         icone.Visible = false; icone.Dispose();
         base.ExitThreadCore();
     }
