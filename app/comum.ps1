@@ -113,15 +113,80 @@ function Read-Json([string]$Caminho) {
 
 function Get-Maquina {
     $ram = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
-    $video = 0
+    $video, $nomes = 0, @()
     Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue | ForEach-Object {
         $v = $_.'HardwareInformation.qwMemorySize'
         if ($v -is [long] -or $v -is [uint64]) { $video = [math]::Max($video, [math]::Round($v / 1GB)) }
+        if ($_.DriverDesc -match 'NVIDIA|AMD|Radeon|Intel|Qualcomm|Adreno' -and $nomes -cnotcontains $_.DriverDesc) { $nomes += $_.DriverDesc }
     }
-    [pscustomobject]@{ Ram = $ram; Video = $video }
+    # A mesma assinatura do otimizar.py: diz se uma medição guardada é deste computador, como ele está hoje.
+    [array]::Sort($nomes, [StringComparer]::Ordinal)
+    [pscustomobject]@{ Ram = $ram; Video = $video; Assinatura = ($nomes -join ' + ') + " | $ram GB" }
 }
 
-function Get-ModeloSugerido($Maquina) {
+# ---- Velocidade esperada de cada modelo
+# Para cada pedaço de palavra o computador lê o modelo inteiro ("por_vez": os que leem só uma parte). Então a velocidade
+# é quantos GB por segundo ele lê, dividido pelo tamanho. O Otimizar já mediu um modelo aqui: dele se tira a dos outros.
+$Fluente = 15   # tokens por segundo; o mesmo RAPIDO do otimizar.py
+function Get-Peso($Modelo) { if ($Modelo.por_vez) { [double]$Modelo.por_vez } else { [double]$Modelo.gb } }
+function Get-Ritmo($Config, $Maquina, $Modelos) {
+    $r = [pscustomobject]@{ Medidos = @{}; Placa = 0.0; Contas = 0.0 }
+    $dividido = 0.0
+    if ($Config.otimizado) {
+        foreach ($p in $Config.otimizado.PSObject.Properties) {
+            $o = $p.Value
+            if (-not $o.resposta -or $o.assinatura -cne $Maquina.Assinatura) { continue }
+            $r.Medidos[$p.Name] = [double]$o.resposta
+            $m = $Modelos | Where-Object id -eq $p.Name
+            # Medido na bateria, com calor ou com a placa ocupada: vale para ele, mas não serve de base para os outros.
+            if (-not $m -or @($o.avisos | Where-Object { $_.texto -match 'bateria|economia|calor|ocupada|memoria|lenta' })) { continue }
+            $gbs = (Get-Peso $m) * $o.resposta
+            if ($o.parte -ge 99) { $r.Placa = [math]::Max($r.Placa, $gbs) }
+            elseif ($o.parte -lt 3) { $r.Contas = [math]::Max($r.Contas, $gbs) }
+            else { $dividido = [math]::Max($dividido, $gbs * ($o.parte / 700 + 1 - $o.parte / 100)) }   # dividido: conta a placa como 7 vezes o processador
+        }
+    }
+    if (-not $r.Contas) { $r.Contas = if ($dividido) { $dividido } elseif ($r.Placa) { [math]::Min(30.0, $r.Placa) } else { 0 } }
+    if (-not $r.Placa -and $dividido) { $r.Placa = 7 * $dividido }
+    $r
+}
+function Get-Velocidade($Modelo, $Maquina, $Ritmo) {
+    # Tokens por segundo: medidos, ou estimados a partir do que foi medido. Vazio se não há de onde tirar.
+    if (-not $Ritmo) { return }
+    if ($Ritmo.Medidos.ContainsKey($Modelo.id)) { return [pscustomobject]@{ Valor = $Ritmo.Medidos[$Modelo.id]; Medida = $true } }
+    if (-not $Ritmo.Contas -or -not $Modelo.ram -or $Maquina.Ram + 1 -lt $Modelo.ram) { return }
+    $na = if ($Ritmo.Placa) { [math]::Min(1.0, [math]::Max(0, $Maquina.Video - 1) / $Modelo.gb) } else { 0 }
+    $segundos = (Get-Peso $Modelo) * ($(if ($na) { $na / $Ritmo.Placa } else { 0 }) + (1 - $na) / $Ritmo.Contas)
+    [pscustomobject]@{ Valor = 1 / $segundos; Medida = $false }
+}
+function Format-Velocidade($Velocidade) {
+    if (-not $Velocidade) { return '' }
+    $v = $Velocidade.Valor
+    if ($Velocidade.Medida) { return T 'lista.tokens' $(if ($v -ge 10) { $v.ToString('0', $Cultura) } else { $v.ToString('0.0', $Cultura) }) }
+    # Estimativa não tem precisão para mostrar unidades: 74 vira ~75.
+    '~' + (T 'lista.tokens' $(if ($v -ge 20) { 5 * [math]::Round($v / 5) } else { [math]::Max(1.0, [math]::Round($v)) }))
+}
+function Add-ModeloAtual($Modelos, [string]$Id) {
+    # Quem usa um modelo que não está na nossa lista continua vendo o dele nela.
+    if ($Id -and @($Modelos.id) -notcontains $Id) { [pscustomobject]@{ id = $Id; nome = $Id; gb = $null; ram = 0; bits = $null; para = $null } }
+    $Modelos
+}
+function Test-Baixado([string]$Raiz, [string]$Id) {
+    $nome, $tag = $Id -split ':', 2
+    if ($nome -notmatch '/') { $nome = "library/$nome" }
+    Test-Path -LiteralPath (Join-Path $Raiz "modelos\manifests\registry.ollama.ai\$($nome.Replace('/', '\'))\$tag")
+}
+
+function Get-ModeloSugerido($Maquina, $Ritmo, $Modelos) {
+    if ($Ritmo.Contas) {
+        # Já medido: o mais capaz que cabe na memória e ainda responde com folga.
+        foreach ($id in 'qwen3.8:27b', 'qwen4:35b-a3b', 'qwen3.5:9b', 'qwen3.5:4b') {
+            $m = $Modelos | Where-Object id -eq $id
+            if ($Maquina.Ram + 1 -lt $m.ram -or ($id -eq 'qwen4:35b-a3b' -and $Maquina.Ram -lt 60)) { continue }
+            if ((Get-Velocidade $m $Maquina $Ritmo).Valor -ge $Fluente) { return $id }
+        }
+        return 'qwen3.5:2b'
+    }
     if ($Maquina.Video -ge 20) { 'qwen3.8:27b' }
     elseif ($Maquina.Ram -ge 60) { 'qwen4:35b-a3b' }
     elseif ($Maquina.Video -ge 8 -and $Maquina.Ram -ge 15) { 'qwen3.5:9b' }
@@ -133,12 +198,14 @@ function Get-Quantizado($Modelo) {
     if ($Modelo.bits -ge 16) { T 'quant.nao' } else { T 'quant.sim' $Modelo.bits }
 }
 
-function Get-Situacao($Modelo, $Maquina, $Sugerido) {
-    # Como o modelo fica neste computador. É uma estimativa pelo tamanho, não uma medição.
+function Get-Situacao($Modelo, $Maquina, $Sugerido, $Velocidade) {
+    # Como o modelo fica neste computador: pela velocidade, se já houve medição aqui; senão, só pelo tamanho.
     # "leve": usa só uma parte do modelo por vez e anda bem mesmo sem caber na placa. "basico": pequeno demais para recomendar.
     if ($Modelo.id -eq $Sugerido.id) { return 'melhor' }
     if ($Maquina.Ram + 1 -lt $Modelo.ram) { return 'memoria' }
-    if (-not ($Modelo.leve -or $Modelo.gb -le 4.5 -or $Modelo.gb + 1 -le $Maquina.Video)) { return 'lento' }
+    if (-not $Modelo.gb) { return 'fora' }   # não é da nossa lista: nada a dizer sobre ele
+    if ($Velocidade) { if ($Velocidade.Valor -lt $Fluente) { return 'lento' } }
+    elseif (-not ($Modelo.leve -or $Modelo.gb -le 4.5 -or $Modelo.gb + 1 -le $Maquina.Video)) { return 'lento' }
     if (-not $Modelo.basico -and $Modelo.gb -ge $Sugerido.gb / 3) { 'recomendado' } else { 'bem' }
 }
 

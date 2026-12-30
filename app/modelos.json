@@ -92,6 +92,7 @@
   "ram": 24,
   "bits": 4,
   "leve": true,
+  "por_vez": 2.4,
   "para": {
    "pt": "Da OpenAI. Forte; mais rápido com placa de vídeo de 16 GB.",
    "en": "By OpenAI. Strong; faster with a 16 GB graphics card.",
@@ -105,6 +106,7 @@
   "ram": 32,
   "bits": 4,
   "leve": true,
+  "por_vez": 3.0,
   "para": {
    "pt": "Do Google. Forte; não depende tanto da placa de vídeo.",
    "en": "By Google. Strong; depends less on the graphics card.",
@@ -130,6 +132,7 @@
   "ram": 48,
   "bits": 4,
   "leve": true,
+  "por_vez": 2.0,
   "para": {
    "pt": "O mais capaz. Pede 48 GB de memória ou mais.",
    "en": "The most capable. Needs 48 GB of memory or more.",

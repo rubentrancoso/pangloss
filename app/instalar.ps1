@@ -220,14 +220,16 @@ try {
     }
     $maquina = Get-Maquina
     if ($Atualizar -and -not (Test-Instalacao $Raiz)) { throw (New-Aviso (T 'erro.inesperado_simples')) }
-    if ($Atualizar -and -not $Modelo) { $Modelo = [string](Read-Json (Join-Path $Raiz 'dados\config.json')).modelo }
+    $modeloAntes = [string](Read-Json (Join-Path $Raiz 'dados\config.json')).modelo
+    if ($Atualizar -and -not $Modelo) { $Modelo = $modeloAntes }
     if (-not $Modelo) { $Modelo = Get-ModeloSugerido $maquina }
     $ficha = $modelos | Where-Object id -eq $Modelo
     if (-not $ficha -and $Modelo -notmatch '^[\w.\-/]+:[\w.\-]+$') { throw (New-Aviso (T 'erro.modelo' $Modelo)) }
-    if ($ficha) { $script:pesos[7] = $ficha.gb * 1000 }
+    $baixado = Test-Baixado $Raiz $Modelo
+    if ($baixado) { $script:pesos[7] = 20 } elseif ($ficha) { $script:pesos[7] = $ficha.gb * 1000 }
     # Peça grande nova: durante a troca, a antiga e a nova ocupam lugar ao mesmo tempo.
     $novo = (Test-Mudou 'webui' (Get-Marca 'requisitos-webui.txt' $versoes.python_webui)) -or (Test-Mudou 'ollama' $versoes.baixar.ollama.versao)
-    $precisa = $(if ($novo) { 14 } else { 3 }) + $(if ($ficha -and -not (Test-Path -LiteralPath (Join-Path $Raiz 'modelos\manifests'))) { $ficha.gb } else { 0 })
+    $precisa = $(if ($novo) { 14 } else { 3 }) + $(if ($ficha -and -not $baixado) { $ficha.gb } else { 0 })
     try { $livre = Get-Livre } catch { throw (New-Aviso (T 'erro.disco_local')) }
     if ($livre -lt $precisa) { throw (New-Aviso (T 'erro.espaco' ([math]::Ceiling($precisa)) $livre)) }
 
@@ -331,12 +333,27 @@ try {
     }
     Write-Json $arquivoConfig $c
 
-    Step-Etapa $(if ($ficha) { T 'etapa.modelo' $ficha.nome $ficha.gb } else { T 'etapa.modelo_outro' $Modelo })
+    Step-Etapa $(if ($baixado) { T 'etapa.modelo_conferir' } elseif ($ficha) { T 'etapa.modelo' $ficha.nome $ficha.gb } else { T 'etapa.modelo_outro' $Modelo })
     $andamento = Join-Path $Raiz 'registro\modelo.json'
-    $p = Start-Servicos $Raiz @('baixar-modelo', $andamento)
-    while (-not $p.WaitForExit(1000)) {
-        $m = Read-Json $andamento
-        if ($m) { Show-Andamento ($m.feito / 1MB) ($m.total / 1MB) }
+    Remove-Item -LiteralPath $andamento -ErrorAction SilentlyContinue
+    function Get-Modelo {
+        $p = Start-Servicos $Raiz @('baixar-modelo', $andamento)
+        while (-not $p.WaitForExit(1000)) {
+            $m = Read-Json $andamento
+            if ($m) { Show-Andamento ($m.feito / 1MB) ($m.total / 1MB) }
+        }
+        $p
+    }
+    $semTroca = ''
+    $p = Get-Modelo
+    if ($p.ExitCode -and $Atualizar -and $modeloAntes -and $modeloAntes -ne $Modelo) {
+        # O modelo novo não veio. A atualização não depende dele: termina com o de antes, e a pessoa fica sabendo.
+        Add-Registro "== baixar $Modelo ($($p.ExitCode))`r`n$($p.Erro.Result)"
+        $fichaAntes = $modelos | Where-Object id -eq $modeloAntes
+        $semTroca = T 'atualizar.sem_troca' $(if ($ficha) { $ficha.nome } else { $Modelo }) $(if ($fichaAntes) { $fichaAntes.nome } else { $modeloAntes }) (Get-Frase $p)
+        $c.modelo = $modeloAntes
+        Write-Json $arquivoConfig $c
+        $p = Get-Modelo
     }
     Assert-Servicos $p
 
@@ -347,6 +364,7 @@ try {
     while (-not $p.WaitForExit(1000)) { Show-Andamento ((Get-Date) - $comeco).TotalSeconds 240 -SoBarra }
     $resultado = $p.Saida.Result.Trim()
     if ($p.ExitCode) { Add-Registro $p.Erro.Result }   # não otimizar não impede de usar
+    $resultado = @($semTroca, $resultado | Where-Object { $_ }) -join "`n`n"
     if ($resultado) { Write-Host $resultado }
 
     Step-Etapa (T 'etapa.ligar')

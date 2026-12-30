@@ -4,7 +4,6 @@
 Initialize-Janelas
 $modelos = @(Read-Json (Join-Path $PSScriptRoot 'modelos.json') | ForEach-Object { $_ })
 $maquina = Get-Maquina
-$sugerido = Get-ModeloSugerido $maquina
 $anterior = (Get-ItemProperty -Path $ChaveWindows -ErrorAction SilentlyContinue).InstallLocation
 if (-not $anterior) { $anterior = (Get-ItemProperty -Path $ChaveGuardado -ErrorAction SilentlyContinue).Pasta }
 if ($env:PANGLOSS_PASTA) { $anterior = $env:PANGLOSS_PASTA }   # aberto de dentro de uma instalação: é dela que se trata
@@ -17,6 +16,12 @@ $soTirar = $env:PANGLOSS_SO_TIRAR -eq '1' -and (Test-Instalacao $pastaInicial)  
 $atualizar = $env:PANGLOSS_ATUALIZAR -eq '1' -and (Test-Instalacao $pastaInicial)   # aberto pelo ícone ao lado do relógio
 $pronto = $env:PANGLOSS_PRONTO   # o sinal que o PanglossSetup.exe espera para fechar a janelinha dele
 Remove-Item Env:PANGLOSS_* -ErrorAction SilentlyContinue   # valem só para esta janela, não para o que ela abrir
+# Quem já mediu a velocidade aqui recebe a sugestão e as velocidades a partir dela.
+$configAntes = Read-Json (Join-Path $pastaInicial 'dados\config.json')
+$ritmo = Get-Ritmo $configAntes $maquina $modelos
+$sugerido = Get-ModeloSugerido $maquina $ritmo $modelos
+$modeloAtual = [string]$configAntes.modelo
+if ($atualizar) { $modelos = @(Add-ModeloAtual $modelos $modeloAtual | Where-Object { $_.id -eq $modeloAtual -or $maquina.Ram + 1 -ge $_.ram }) }   # na troca, só os que cabem
 $versaoNova = (Read-Json (Join-Path $PSScriptRoot 'versoes.json')).produto
 function Test-PelaMetade { Test-Path -LiteralPath (Join-Path $pasta.Text 'antes\em-andamento') }   # a troca não terminou nem voltou atrás
 if ($atualizar) {
@@ -25,7 +30,7 @@ if ($atualizar) {
     if (-not $primeira) { return }
 }
 $script:medido = ''
-$script:momento = 'inicio'   # inicio, parou ou feito: decide o que está escrito nos botões
+$script:momento = $(if ($atualizar) { 'escolher' } else { 'inicio' })   # escolher (só ao atualizar), inicio, parou ou feito: decide o que está escrito nos botões
 
 $j = New-Object Windows.Forms.Form -Property @{ ClientSize = '560,562'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
 function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $j.Controls.Add($o); $o }
@@ -56,12 +61,27 @@ if ($soTirar) {
     $j.ClientSize = '560,322'
 }
 if ($atualizar) {
-    # Tudo já foi escolhido na instalação: só o andamento e um botão.
-    foreach ($p in $lingua, $lista, $sobre, $rotulo, $pasta, $mudar, $tirar, $acao) { $p.Visible = $false }
-    $barra.Top = 134; $fala.Top = 160; $fala.Height = 90; $sair.Bounds = $acao.Bounds; $sair.Top = 262; $acao.Top = 262; $acao.Left = 230
-    $j.ClientSize = '560,310'
+    # Primeiro a pergunta: ficar com o modelo ou trocar. Depois só o andamento e um botão. O resto já foi escolhido na instalação.
+    foreach ($p in $lingua, $rotulo, $pasta, $mudar, $tirar) { $p.Visible = $false }
+    foreach ($p in $chamada, $resumo, $lista, $sobre, $barra, $fala) { $p.Width = 640 }
+    $resumo.Height = 62
+    $n = 0; foreach ($l in 172, 78, 104, 166) { $lista.Columns[$n++].Width = $l }
+    [void]$lista.Columns.Add('', 98)
+    $lista.Top = 146; $lista.Height = 226; $sobre.Top = 380; $sobre.Height = 24
+    $barra.Top = 134
 }
-$script:escolha = [array]::IndexOf(@($modelos.id), $sugerido)
+function Set-Tela {
+    # Ao atualizar, a mesma janela tem duas formas: a escolha e o andamento.
+    $escolher = $script:momento -eq 'escolher'
+    $lista.Visible = $sobre.Visible = $escolher
+    $barra.Visible = -not $escolher
+    $fala.Top, $fala.Height, $base = if ($escolher) { 406, 46, 464 } else { 160, 90, 262 }
+    $j.ClientSize = "680,$($base + 48)"
+    $sair.Top = $acao.Top = $base
+    $acao.Left = 510
+    $sair.Left = if ($escolher -or $script:momento -eq 'parou') { 360 } else { 510 }
+}
+$script:escolha = [array]::IndexOf(@($modelos.id), $(if ($atualizar -and $modeloAtual) { $modeloAtual } else { $sugerido }))
 function Select-Modelo([int]$Qual) {
     # Antes de a janela abrir, a lista não avisa a mudança nem desmarca a linha anterior: por isso tudo é feito aqui.
     $script:escolha = $Qual
@@ -89,19 +109,42 @@ function Update-Modelo {
     $pouca = $maquina.Ram + 1 -lt $m.ram
     $sobre.Text = "$($m.para.$Idioma) $(if ($pouca) { T 'janela.pouca_memoria' $m.ram })"
     $sobre.ForeColor = $(if ($pouca) { 'Firebrick' } else { 'DimGray' })
+    if ($script:momento -ne 'escolher') { return }
+    # O que a escolha custa.
+    $fica = $m.id -eq $modeloAtual
+    $acao.Text = T $(if ($fica) { 'atualizar.manter' } else { 'atualizar.trocar' })
+    $fala.Text = $(if ($fica) { T 'atualizar.fica' } elseif (Test-Baixado $pasta.Text $m.id) { T 'atualizar.ja_baixado' } else { T 'atualizar.baixa' ([double]$m.gb).ToString('0.0', $Cultura) })
+}
+function Show-Lista {
+    $n = 0
+    foreach ($c in @('modelo', 'tamanho', 'quantizado', 'aqui', 'velocidade')[0..($lista.Columns.Count - 1)]) { $lista.Columns[$n++].Text = T "lista.$c" }
+    $escolhido = $script:escolha
+    $lista.Items.Clear()
+    $melhor = $modelos | Where-Object id -eq $sugerido
+    foreach ($m in $modelos) {
+        $v = Get-Velocidade $m $maquina $ritmo
+        $s = Get-Situacao $m $maquina $melhor $v
+        $nome = $(if ($atualizar -and $m.id -eq $modeloAtual) { T 'lista.atual' $m.nome } else { $m.nome })
+        $linha = New-Object Windows.Forms.ListViewItem (, [string[]]($nome, $(if ($m.gb) { '{0} GB' -f ([double]$m.gb).ToString('0.0', $Cultura) }), $(if ($m.bits) { Get-Quantizado $m }), $(if ($s -ne 'fora') { T "aqui.$s" $m.ram }), $(if ($v) { Format-Velocidade $v } else { '-' })))
+        if ($s -in 'lento', 'memoria') { $linha.ForeColor = 'DimGray' }
+        [void]$lista.Items.Add($linha)
+    }
+    Select-Modelo $escolhido
 }
 function Update-Atualizacao {
     $j.Text = T 'atualizar.titulo' $versaoNova
     $chamada.Text = T 'atualizar.titulo' $versaoNova
     $falar.Text = T 'janela.contato'
-    $resumo.Text = T 'atualizar.resumo'
-    $sair.Text = T $(if ($script:momento -eq 'inicio') { 'botao.cancelar' } else { 'janela.fechar' })
+    $resumo.Text = T $(if ($script:momento -ne 'escolher') { 'atualizar.resumo' } elseif ($ritmo.Contas) { 'atualizar.escolher' } else { 'atualizar.escolher_sem' })
+    Set-Tela
+    $sair.Text = T $(if ($script:momento -in 'escolher', 'inicio') { 'botao.cancelar' } else { 'janela.fechar' })
     $acao.Text = T 'botao.tentar'
-    $acao.Visible = $script:momento -eq 'parou'
+    $acao.Visible = $script:momento -in 'escolher', 'parou'
+    if ($script:momento -eq 'escolher') { Show-Lista }
     if ($script:momento -eq 'feito') {
         $fala.Text = (T 'atualizar.pronto' $versaoNova) + "`n`n" + $script:medido
         # A janela cresce com o resultado da medição.
-        $falta = $fala.GetPreferredSize((New-Object Drawing.Size 520, 0)).Height + 6 - $fala.Height
+        $falta = $fala.GetPreferredSize((New-Object Drawing.Size $fala.Width, 0)).Height + 6 - $fala.Height
         if ($falta -gt 0) { $j.Height += $falta; $fala.Height += $falta; $sair.Top += $falta; $acao.Top += $falta }
     }
 }
@@ -112,17 +155,7 @@ function Update-Textos {
     $chamada.Text = T $(if ($soTirar) { 'apagar.titulo' } else { 'janela.chamada' })
     $falar.Text = T 'janela.contato'
     $resumo.Text = $(if ($maquina.Video) { T 'janela.maquina_video' $maquina.Ram $maquina.Video } else { T 'janela.maquina' $maquina.Ram })
-    $escolhido, $n = $script:escolha, 0
-    foreach ($c in 'modelo', 'tamanho', 'quantizado', 'aqui') { $lista.Columns[$n++].Text = T "lista.$c" }
-    $lista.Items.Clear()
-    $melhor = $modelos | Where-Object id -eq $sugerido
-    foreach ($m in $modelos) {
-        $s = Get-Situacao $m $maquina $melhor
-        $linha = New-Object Windows.Forms.ListViewItem (, [string[]]($m.nome, ('{0} GB' -f ([double]$m.gb).ToString('0.0', $Cultura)), (Get-Quantizado $m), (T "aqui.$s" $m.ram)))
-        if ($s -in 'lento', 'memoria') { $linha.ForeColor = 'DimGray' }
-        [void]$lista.Items.Add($linha)
-    }
-    Select-Modelo $escolhido
+    Show-Lista
     $resultado.Text = $script:medido
     $resultado.Visible = $script:momento -eq 'feito' -and $script:medido
     $lista.Visible = $sobre.Visible = -not $resultado.Visible -and -not $soTirar
@@ -142,7 +175,8 @@ $lista.Add_MouseUp({ if (-not $lista.SelectedIndices.Count) { Select-Modelo $scr
 $j.Add_Shown({
     $j.Refresh()
     if ($pronto) { try { $s = [Threading.EventWaitHandle]::OpenExisting($pronto); [void]$s.Set(); $s.Dispose() } catch {} }
-    if ($atualizar) { $j.Activate(); Start-Instalacao } else { $lista.EnsureVisible($script:escolha) }
+    if ($atualizar) { $j.Activate(); $acao.Focus() | Out-Null }
+    $lista.EnsureVisible($script:escolha)
 })
 Update-Textos
 if (-not $atualizar) { Update-Pasta }
@@ -166,7 +200,7 @@ function Start-Instalacao {
     $fala.Text = T 'janela.comecando'
     $script:comeco = Get-Date
     if ($atualizar) { $script:momento = 'inicio'; Update-Textos }
-    $como = if ($atualizar) { , '-Atualizar' } else { '-Modelo', $modelos[$script:escolha].id }
+    $como = @($(if ($atualizar) { '-Atualizar' }); '-Modelo'; $modelos[$script:escolha].id)
     $script:motor = Start-Oculto $PowerShellExe (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'instalar.ps1'), '-Pasta', $pasta.Text, '-Progresso', $andamento, '-Lingua', $Idioma) + $como) $env:SystemRoot
     $relogio.Start()
 }
@@ -207,6 +241,8 @@ $acao.Add_Click({
         Start-Painel $pasta.Text.TrimEnd('\')   # a conversa só abre depois de escolher e salvar as funções
         $j.Close(); return
     }
+    # A troca de modelo pode ter sido o motivo da falha (falta de espaço, por exemplo): volta à escolha.
+    if ($atualizar -and $script:momento -eq 'parou' -and $modelos[$script:escolha].id -ne $modeloAtual) { $lista.Enabled = $true; $script:momento = 'escolher'; Update-Textos; return }
     Start-Instalacao
 })
 $sair.Add_Click({ $j.Close() })

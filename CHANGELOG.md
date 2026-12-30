@@ -4,6 +4,12 @@
 
 ## English
 
+### 0.3.0
+
+- **Switch models while updating.** Before it starts, the update shows the models that fit in this computer's memory, with the size, the speed and which one is the best choice. Yours is already selected: to keep it, just click **Update**. If you switch, the previous model stays on the computer. If the new one cannot be downloaded, the update finishes with the one you had.
+- **Is each model worth it?** Under **Choose features**, the model list now shows how each one does on this computer: whether it is recommended, the speed, the download size and the memory it needs, next to the speed of the model you use today.
+- **Recommendation by speed.** The recommendation used to go by size only. Now it also uses the speed measured on this computer. Speeds marked with "~" are estimates; the real one is measured after you switch.
+
 ### 0.2.1
 
 - **Windows notification.** When a new version comes out, Windows shows a notification with **Update** and **Later**. It stays on the screen until you answer. The item in the menu of the icon next to the clock is still there.
@@ -36,6 +42,12 @@
 
 ## Português
 
+### 0.3.0
+
+- **Trocar de modelo ao atualizar.** Antes de começar, a atualização mostra os modelos que cabem na memória deste computador, com o tamanho, a velocidade e qual é o mais recomendado. O seu já vem marcado: para ficar com ele, é só clicar em **Atualizar**. Se você trocar, o modelo anterior continua guardado. Se o novo não puder ser baixado, a atualização termina com o que você já tinha.
+- **Vale a pena trocar?** Em **Escolher funções**, a lista de modelos agora mostra como cada um se sai neste computador: se é recomendado, a velocidade, o tamanho do download e a memória que pede, ao lado da velocidade do modelo que você usa hoje.
+- **Recomendação pela velocidade.** Antes, a recomendação era só pelo tamanho. Agora ela também usa a velocidade medida neste computador. As velocidades com "~" são estimativas; a real é medida depois da troca.
+
 ### 0.2.1
 
 - **Aviso do Windows.** Quando sai uma versão nova, o Windows mostra um aviso com **Atualizar** e **Depois**. Ele fica na tela até você responder. O item no menu do ícone ao lado do relógio continua lá.
@@ -67,6 +79,12 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.0
+
+- **Modell beim Aktualisieren wechseln.** Vor dem Start zeigt die Aktualisierung die Modelle, die in den Arbeitsspeicher dieses Computers passen, mit Größe, Geschwindigkeit und der besten Wahl. Ihres ist schon markiert: Um es zu behalten, klicken Sie einfach auf **Aktualisieren**. Wenn Sie wechseln, bleibt das bisherige Modell gespeichert. Lässt sich das neue nicht herunterladen, endet die Aktualisierung mit dem bisherigen.
+- **Lohnt sich der Wechsel?** Unter **Funktionen wählen** zeigt die Modellliste jetzt, wie sich jedes Modell auf diesem Computer schlägt: ob es empfohlen ist, die Geschwindigkeit, die Downloadgröße und den nötigen Arbeitsspeicher, neben der Geschwindigkeit Ihres jetzigen Modells.
+- **Empfehlung nach Geschwindigkeit.** Bisher richtete sich die Empfehlung nur nach der Größe. Jetzt zählt auch die auf diesem Computer gemessene Geschwindigkeit. Werte mit "~" sind Schätzungen; der echte Wert wird nach dem Wechsel gemessen.
 
 ### 0.2.1
 

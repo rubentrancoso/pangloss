@@ -14,6 +14,7 @@ if (-not $primeiro) {
 Start-Bandeja $Raiz
 $dados = Join-Path $Raiz 'dados'
 $modelos = @(Read-Json (Join-Path $PSScriptRoot 'modelos.json') | ForEach-Object { $_ })
+$maquina = Get-Maquina
 $andamento = Join-Path $Raiz 'registro\modelo.json'
 $script:tarefa = $null
 $script:depois = $null
@@ -22,7 +23,7 @@ $script:primeira = -not (Read-Json (Join-Path $dados 'config.json')).escolhido
 
 $funcoes = 'busca', 'navegador', 'arquivos', 'drive', 'gmail', 'terminal'
 
-$j = New-Object Windows.Forms.Form -Property @{ Text = $NomeProduto; ClientSize = '540,642'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
+$j = New-Object Windows.Forms.Form -Property @{ Text = $NomeProduto; ClientSize = '540,652'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
 function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $j.Controls.Add($o); $o }
 $estado = Add-Peca Label @{ Text = (T 'painel.conferindo'); Location = '20,18'; Size = '500,28'; Font = (New-Object Drawing.Font 'Segoe UI Semibold', 13) }
 $conversar = Add-Peca Button @{ Text = (T 'painel.abrir'); Location = '20,52'; Size = '240,40' }
@@ -33,19 +34,21 @@ $caixas = @{}
 $y = 134
 foreach ($f in $funcoes) {
     $caixas[$f] = Add-Peca CheckBox @{ Text = (T "funcao.$f"); Location = "24,$y"; Size = '360,24' }
-    [void](Add-Peca Label @{ Text = (T "funcao.$f.sobre"); Location = "42,$($y + 23)"; Size = '490,22'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) })
-    $y += 50
+    [void](Add-Peca Label @{ Text = (T "funcao.$f.sobre"); Location = "42,$($y + 23)"; Size = '490,20'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) })
+    $y += 46
 }
-$senha = Add-Peca Button @{ Text = (T 'painel.senha'); Location = "390,$(134 + 4 * 50 - 2)"; Size = '130,28' }
+$senha = Add-Peca Button @{ Text = (T 'painel.senha'); Location = "390,$(134 + 4 * 46 - 2)"; Size = '130,26' }
 $senha.BringToFront()
-[void](Add-Peca Label @{ Text = (T 'painel.modelo'); Location = '20,446'; Size = '64,24' })
-$combo = Add-Peca ComboBox @{ Location = '88,442'; Size = '432,28'; DropDownStyle = 'DropDownList' }
-foreach ($m in $modelos) { $q = Get-Quantizado $m; [void]$combo.Items.Add((T 'janela.modelo' $m.nome $m.gb ($q.Substring(0, 1).ToLower() + $q.Substring(1)))) }
-$placa = Add-Peca Label @{ Location = '20,476'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
-$ritmo = Add-Peca Label @{ Location = '20,496'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = $placa.Font }
-$aplicar = Add-Peca Button @{ Text = (T 'painel.salvar'); Location = '20,526'; Size = '240,34' }
-$fala = Add-Peca Label @{ Location = '20,568'; Size = '500,34'; ForeColor = 'DimGray' }
-$tirar = Add-Peca LinkLabel @{ Text = (T 'janela.desinstalar'); Location = '20,610'; Size = '120,24' }
+[void](Add-Peca Label @{ Text = (T 'painel.modelo'); Location = '20,422'; Size = '64,24' })
+$combo = Add-Peca ComboBox @{ Location = '88,418'; Size = '432,28'; DropDownStyle = 'DropDownList' }
+# O que o modelo escolhido oferece e o que ele custa neste computador.
+$vale = Add-Peca Label @{ Location = '20,452'; Size = '500,22'; AutoEllipsis = $true }
+$custa = Add-Peca Label @{ Location = '20,474'; Size = '500,34'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
+$placa = Add-Peca Label @{ Location = '20,516'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
+$ritmo = Add-Peca Label @{ Location = '20,536'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = $placa.Font }
+$aplicar = Add-Peca Button @{ Text = (T 'painel.salvar'); Location = '20,566'; Size = '240,34' }
+$fala = Add-Peca Label @{ Location = '20,608'; Size = '500,36'; ForeColor = 'DimGray' }
+$tirar = Add-Peca LinkLabel @{ Text = (T 'janela.desinstalar'); Location = '370,572'; Size = '150,24'; TextAlign = 'MiddleRight' }
 
 function Show-Momento {
     # Na primeira vez não há como abrir a conversa sem antes salvar as funções.
@@ -66,9 +69,37 @@ function Start-Tarefa([string[]]$Lista, [string]$Texto, [scriptblock]$Depois) {
 }
 function Show-Config($c) {
     foreach ($f in $funcoes) { $caixas[$f].Checked = [bool]$c.funcoes.$f }
-    $i = [array]::IndexOf(@($modelos.id), $c.modelo)
-    if ($i -lt 0) { $script:modelos += [pscustomobject]@{ id = $c.modelo; nome = $c.modelo; gb = '?' }; [void]$combo.Items.Add($c.modelo); $i = $combo.Items.Count - 1 }
-    $combo.SelectedIndex = $i
+    # Refeito a cada vez: uma medição nova muda as velocidades e a recomendação.
+    $script:modeloAtual = $c.modelo
+    $script:modelos = @(Add-ModeloAtual $modelos $c.modelo)
+    $script:medicao = Get-Ritmo $c $maquina $modelos
+    $script:melhor = $modelos | Where-Object id -eq (Get-ModeloSugerido $maquina $medicao $modelos)
+    $combo.BeginUpdate(); $combo.Items.Clear()
+    foreach ($m in $modelos) {
+        $v = Get-Velocidade $m $maquina $medicao
+        $s = Get-Situacao $m $maquina $melhor $v
+        [void]$combo.Items.Add((@($m.nome, $(if ($s -ne 'fora') { T "aqui.$s" $m.ram }), (Format-Velocidade $v)) | Where-Object { $_ }) -join '  -  ')
+    }
+    $combo.EndUpdate()
+    $combo.SelectedIndex = [array]::IndexOf(@($modelos.id), $c.modelo)
+}
+function Show-Modelo {
+    if ($combo.SelectedIndex -lt 0) { return }
+    $m = $modelos[$combo.SelectedIndex]
+    $v = Get-Velocidade $m $maquina $medicao
+    $s = Get-Situacao $m $maquina $melhor $v
+    $partes = @($(if ($s -ne 'fora') { T "aqui.$s" $m.ram }), $(if ($v) { T $(if ($v.Medida) { 'painel.medida' } else { 'painel.estimada' }) (Format-Velocidade $v) }))
+    if ($m.id -ne $modeloAtual) {
+        $a = Get-Velocidade ($modelos | Where-Object id -eq $modeloAtual) $maquina $medicao
+        if ($v -and $a) { $partes += T 'painel.atual_faz' (Format-Velocidade $a) }
+    }
+    $vale.Text = @($partes | Where-Object { $_ }) -join ' · '
+    $vale.ForeColor = $(switch ($s) { 'memoria' { 'Firebrick' } 'lento' { 'DarkGoldenrod' } 'fora' { 'DimGray' } default { 'ForestGreen' } })
+    $custa.Text = ''
+    if (-not $m.gb) { return }
+    $q = Get-Quantizado $m
+    $baixar = $(if (Test-Baixado $Raiz $m.id) { 'painel.ja_baixado' } else { 'painel.a_baixar' })
+    $custa.Text = $m.para.$Idioma + "`n" + (@((T $baixar ([double]$m.gb).ToString('0.0', $Cultura)), (T 'painel.pede' $m.ram), (T 'painel.quantizado' ($q.Substring(0, 1).ToLower() + $q.Substring(1)))) -join ' · ')
 }
 function Update-Estado {
     Start-Tarefa @('estado') '' {
@@ -132,6 +163,7 @@ $vista.Add_Tick({
     if (-not $script:tarefa -or $script:tarefa.HasExited) { $script:olhar = Start-Servicos $Raiz @('placa') }
 })
 $vista.Start()
+$combo.Add_SelectedIndexChanged({ Show-Modelo })
 $conversar.Add_Click({ Open-Tudo })
 $parar.Add_Click({ Start-Tarefa @('parar') (T 'painel.desligando') { Update-Estado } })
 $senha.Add_Click({ Set-Livre $false; [void](Set-Gmail); Set-Livre $true })
