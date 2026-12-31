@@ -1,7 +1,7 @@
 """Decide quais ferramentas do Open WebUI dispensam o Allow. Regra fixa, sem modelo e sem internet.
 
 Responde ao formato "Decisions API" do modo automático de autorização (chat.tool_permissions.auto).
-Passam direto: a busca na web embutida, a navegação e, no Gmail, buscar, ler e criar rascunho.
+Passam direto: a busca na web embutida, a data e hora, a navegação e, no Gmail, buscar, ler e criar rascunho.
 Enviar e-mail e tudo o que mexe no computador (terminal, arquivos, programas) pede Allow na primeira vez
 em cada conversa; esse Allow vale para a mesma ferramenta até o fim da conversa.
 Pedido que não se entenda, ou conversa que não se identifique com certeza, exige Allow.
@@ -10,7 +10,7 @@ Nada do que chega aqui é gravado: o pedido inclui mensagens da conversa.
 """
 import contextlib,json,pathlib,sqlite3,sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-BUSCA={'search_web','fetch_url'}
+EMBUTIDAS={'search_web','fetch_url','get_current_timestamp'}
 # Lista fechada: enviar arquivos do PC e executar código pelo navegador ficam de fora e pediriam Allow.
 NAVEGADOR={'browser_browser_'+n for n in ('navigate','navigate_back','snapshot','find','click','type','press_key','select_option','tabs','wait_for')}
 GMAIL={'gmail_search','gmail_read','gmail_create_draft'}
@@ -41,8 +41,8 @@ def exige_allow(entrada):
   if contexto['machine_id'] is not None:return True
   nome=pedido['tool']['name']
   if contexto['tool_type']=='mcp' and nome in NAVEGADOR|GMAIL:return False
-  # Só ferramentas embutidas: uma ferramenta externa com o mesmo nome não herda a liberação da busca.
-  if contexto['tool_type']=='builtin' and nome in BUSCA:return False
+  # Só ferramentas embutidas: uma ferramenta externa com o mesmo nome não herda a liberação.
+  if contexto['tool_type']=='builtin' and nome in EMBUTIDAS:return False
   return not liberada_na_conversa(pedido)
  except (AttributeError,KeyError,TypeError,ValueError,sqlite3.Error):return True
 

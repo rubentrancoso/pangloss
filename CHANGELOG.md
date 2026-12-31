@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.13
+
+- **The date and time no longer ask for permission.** When the AI only needs to know what day or time it is, it now checks right away, as it already did with web searches. The terminal, files, programs and sending e-mail still ask.
+
 ### 0.3.12
 
 - **More models, up to the largest that fit in a PC.** The list grew from 11 to 20, with new ones from Google, Meta (Muse), OpenAI, NVIDIA, Mistral, Alibaba, Xiaomi and Z.ai, including models for computers with 64, 96, 128 GB of memory or more. Each one says who makes it.
@@ -110,6 +114,10 @@
 
 ## Português
 
+### 0.3.13
+
+- **Data e hora sem pedir permissão.** Quando a IA só precisa saber o dia ou a hora, ela agora consulta direto, como já fazia com a busca na web. Terminal, arquivos, programas e envio de e-mail continuam pedindo.
+
 ### 0.3.12
 
 - **Mais modelos, até os maiores que cabem num PC.** A lista passou de 11 para 20, com novos do Google, da Meta (Muse), da OpenAI, da NVIDIA, da Mistral, da Alibaba, da Xiaomi e da Z.ai, inclusive para computador com 64, 96, 128 GB de memória ou mais. Cada um diz quem o faz.
@@ -215,6 +223,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.13
+
+- **Datum und Uhrzeit ohne Nachfrage.** Wenn die KI nur wissen muss, welcher Tag oder wie spät es ist, sieht sie jetzt sofort nach, wie schon bei der Websuche. Terminal, Dateien, Programme und das Senden von E-Mails fragen weiterhin nach.
 
 ### 0.3.12
 
