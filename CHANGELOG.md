@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.11
+
+- **Made for networks with many computers.** GitHub limits how many times each internet connection may ask for update details, and an office with more than five computers could reach that limit. Pangloss now reads only the public page of the latest version, and asks for the details when there is something to download. It still checks every 5 minutes.
+
 ### 0.3.10
 
 - **See what changed.** The first item of the menu next to the clock, with the name and version, now opens the page with what is new in that version.
@@ -100,6 +104,10 @@
 
 ## Português
 
+### 0.3.11
+
+- **Pronto para redes com muitos computadores.** O GitHub limita quantas vezes cada conexão de internet pode pedir os dados de uma atualização, e um escritório com mais de cinco computadores podia chegar a esse limite. Agora o Pangloss lê só a página pública da última versão e pede os dados quando há o que baixar. Ele continua verificando a cada 5 minutos.
+
 ### 0.3.10
 
 - **Veja o que mudou.** O primeiro item do menu ao lado do relógio, com o nome e a versão, agora abre a página com as novidades daquela versão.
@@ -195,6 +203,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.11
+
+- **Bereit für Netzwerke mit vielen Computern.** GitHub begrenzt, wie oft jeder Internetanschluss die Daten eines Updates abfragen darf, und ein Büro mit mehr als fünf Computern konnte diese Grenze erreichen. Pangloss liest jetzt nur die öffentliche Seite der neuesten Version und fragt die Daten erst ab, wenn es etwas herunterzuladen gibt. Gesucht wird weiterhin alle 5 Minuten.
 
 ### 0.3.10
 

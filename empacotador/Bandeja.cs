@@ -146,8 +146,10 @@ static class Janelas {
 sealed class Bandeja : ApplicationContext {
     const string ChaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run";
     // Onde ficam as versões publicadas. É uma leitura pública: não manda nada sobre a pessoa nem sobre o computador.
-    const string UltimaVersao = "https://api.github.com/repos/rubentrancoso/pangloss/releases/latest";
     const string Versoes = "https://github.com/rubentrancoso/pangloss/releases/", BaixarDe = Versoes + "download/";
+    // A página da última versão só encaminha para a página dela, e isso basta para saber o número. O endereço do arquivo e a soma dele vêm da consulta,
+    // que o GitHub limita a 60 por hora para cada endereço de internet: numa empresa, todos os computadores dividem essas 60.
+    const string PaginaDaUltima = Versoes + "latest", DadosDaUltima = "https://api.github.com/repos/rubentrancoso/pangloss/releases/latest";
     const string NomeInstalador = "PanglossSetup.exe";
     const string IdAvisos = "Pangloss";   // o mesmo das janelas, em comum.ps1; o desinstalar.ps1 apaga o registro dele
     const long MaiorInstalador = 200L * 1024 * 1024;
@@ -155,7 +157,7 @@ sealed class Bandeja : ApplicationContext {
     [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int processo);
 
     sealed class Resultado { public int Codigo; public string Saida = "", Erro = ""; }
-    sealed class Novidade { public Version Versao; public string Endereco, Sha256; }
+    sealed class Novidade { public Version Versao; public string Endereco, Sha256; public bool Falhou; }
 
     readonly string raiz, nome, dados;
     readonly Dictionary<string, object> textos;
@@ -231,7 +233,7 @@ sealed class Bandeja : ApplicationContext {
         relogio.Start();
         Conferir();
         // Procura versão nova logo ao abrir (inclusive depois de uma atualização), a cada conversa aberta, quando o menu abre, quando o computador acorda
-        // e de 5 em 5 minutos: são 12 perguntas por hora, e o GitHub aceita 60 de cada endereço de internet.
+        // e de 5 em 5 minutos.
         procura = new System.Windows.Forms.Timer();
         procura.Tick += delegate { Procurar(); };
         Agendar(3);
@@ -462,11 +464,26 @@ sealed class Bandeja : ApplicationContext {
         return pedido;
     }
 
+    // O número da última versão publicada, pela página dela, sem gastar a cota de consultas.
+    static Version Ultima() {
+        var pedido = Pedir(PaginaDaUltima);
+        pedido.Method = "HEAD"; pedido.AllowAutoRedirect = false;
+        using (var r = pedido.GetResponse()) {
+            string vai = r.Headers["Location"] ?? "", antes = Versoes + "tag/v";
+            if (!vai.StartsWith(antes)) throw new InvalidDataException();
+            return Version.Parse(vai.Substring(antes.Length));
+        }
+    }
+
     // A última versão publicada, ou nada se não houver internet ou se a resposta não for a esperada.
-    static Novidade Buscar() {
+    // Só faz a consulta limitada quando há o que baixar e ainda não se sabe de onde.
+    static Novidade Buscar(Version atual, Novidade conhecida, bool interrompida) {
         try {
+            var ultima = Ultima();
+            if (ultima < atual || (ultima == atual && !interrompida)) return new Novidade { Versao = ultima };
+            if (conhecida != null && conhecida.Versao == ultima && !conhecida.Falhou) return conhecida;
             Dictionary<string, object> d;
-            using (var r = Pedir(UltimaVersao).GetResponse())
+            using (var r = Pedir(DadosDaUltima).GetResponse())
             using (var t = new StreamReader(r.GetResponseStream(), Encoding.UTF8))
                 d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(t.ReadToEnd());
             if ((bool)d["draft"] || (bool)d["prerelease"]) return null;
@@ -504,7 +521,7 @@ sealed class Bandeja : ApplicationContext {
         if (versao == null || agindo || procurando) return;
         verificar.Text = T("bandeja.verificando"); verificar.Enabled = false; procurando = true;
         Novidade n;
-        try { n = await Task.Run(() => Buscar()); }
+        try { n = await BuscarAgora(); }
         finally { verificar.Text = T("bandeja.verificar"); verificar.Enabled = true; procurando = false; }
         Procurou(n != null, n == null ? 60 : 5 * 60);
         if (n != null && Guardar(n)) { avisada = n.Versao; Atualizar(); return; }   // ele mesmo pergunta antes de atualizar
@@ -512,11 +529,17 @@ sealed class Bandeja : ApplicationContext {
             MessageBox.Show(frente, n == null ? T("bandeja.sem_resposta") : string.Format(T("bandeja.em_dia"), versao), T("produto"), MessageBoxButtons.OK, n == null ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
     }
 
+    // Uma atualização que foi interrompida (faltou luz, por exemplo) é oferecida de novo.
+    bool Interrompida { get { return File.Exists(Path.Combine(raiz, @"antes\em-andamento")); } }
+
+    Task<Novidade> BuscarAgora() {
+        var conhecida = nova; bool interrompida = Interrompida;
+        return Task.Run(() => Buscar(versao, conhecida, interrompida));
+    }
+
     // Põe a versão nova no menu, ou tira o que havia lá. Verdadeiro se há o que atualizar.
     bool Guardar(Novidade n) {
-        // Uma atualização que foi interrompida (faltou luz, por exemplo) é oferecida de novo.
-        bool interrompida = File.Exists(Path.Combine(raiz, @"antes\em-andamento"));
-        if (n.Versao < versao || (n.Versao == versao && !interrompida)) { nova = null; novidade.Visible = false; verificar.Visible = true; TirarNotificacao(); return false; }
+        if (n.Endereco == null || n.Versao < versao || (n.Versao == versao && !Interrompida)) { nova = null; novidade.Visible = false; verificar.Visible = true; TirarNotificacao(); return false; }
         nova = n;
         novidade.Text = string.Format(T("bandeja.atualizar"), n.Versao);
         novidade.Visible = true; verificar.Visible = false;   // um no lugar do outro: com o menu aberto, nada muda de lugar sob o mouse
@@ -527,7 +550,7 @@ sealed class Bandeja : ApplicationContext {
         if (versao == null || agindo || procurando) return;
         procurando = true; verificar.Enabled = false; DizerQuando();
         Novidade n;
-        try { n = await Task.Run(() => Buscar()); } finally { procurando = false; verificar.Enabled = !agindo; }
+        try { n = await BuscarAgora(); } finally { procurando = false; verificar.Enabled = !agindo; }
         semResposta = n == null ? semResposta + 1 : 0;
         Procurou(n != null, n == null && semResposta < 5 ? 60 : 5 * 60);   // ainda sem internet: tenta de novo em um minuto
         if (n == null || !Guardar(n)) return;
@@ -579,8 +602,10 @@ sealed class Bandeja : ApplicationContext {
         if (agindo) return;
         using (var j = new Andamento(T("produto"), Icon.ExtractAssociatedIcon(Application.ExecutablePath), string.Format(T("bandeja.atualizando"), n.Versao), T("bandeja.conectando"))) {
             j.TopMost = true; j.Show(); j.Activate(); j.TopMost = false;   // aparece na frente, mas não cobre a janela do atualizador
-            if (!await Agir(() => Task.Run(() => Baixar(n, j.Passo)), "bandeja.baixando"))
+            if (!await Agir(() => Task.Run(() => Baixar(n, j.Passo)), "bandeja.baixando")) {
+                n.Falhou = true;   // a próxima procura pergunta de novo de onde baixar
                 MessageBox.Show(j.IsDisposed ? null : j, T("bandeja.nao_baixou"), T("produto"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
     }
 
