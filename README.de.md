@@ -59,7 +59,7 @@ Get-FileHash .\PanglossSetup.exe
 
 Die Angabe zum Arbeitsspeicher ist eine Empfehlung, keine Messung. Das Installationsprogramm zeigt, wie gut jedes Modell auf Ihrem Computer laufen dürfte. Ein quantisiertes Modell ist komprimiert und braucht weniger Speicher, bei etwas geringerer Qualität.
 
-Die Liste beginnt mit den Modellen, die zu Ihrem Computer passen. Die beiden Filter darüber, einer für den Arbeitsspeicher (RAM) und einer für den Speicher der Grafikkarte (VRAM), zeigen die Modelle für eine andere Größe oder alle. Die größten sind für Computer ab 96 GB Arbeitsspeicher gedacht.
+Die Liste beginnt mit den Modellen, die zu Ihrem Computer passen. Die ersten beiden Filter darüber, einer für den Arbeitsspeicher (RAM) und einer für den Speicher der Grafikkarte (VRAM), zeigen die Modelle für eine andere Größe oder alle. Die größten sind für Computer ab 96 GB Arbeitsspeicher gedacht. Das Zeichen neben jedem Modell sagt, ob es schon auf Ihrem Computer ist (✓) oder noch heruntergeladen werden muss (☁), und der dritte Filter zeigt nur die eine oder nur die andere Gruppe.
 
 ### Abliterierte Modelle
 

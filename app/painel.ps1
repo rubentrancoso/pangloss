@@ -38,13 +38,16 @@ foreach ($f in $funcoes) {
     $y += 40
 }
 $senha = Add-Peca Button @{ Text = (T 'painel.senha'); Location = "390,$(130 + 4 * 40 - 2)"; Size = '130,24' }
-$memoria = Add-Peca ComboBox @{ Location = '20,373'; Size = '168,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14 }
-$video = Add-Peca ComboBox @{ Location = '194,373'; Size = '206,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14 }
-$livres = Add-Peca CheckBox @{ Location = '406,372'; Size = '114,28' }
-New-BotaoLivres $livres (New-Object Windows.Forms.ToolTip)
-Show-Filtros $memoria $video $maquina
+$miuda = New-Object Drawing.Font 'Segoe UI', 9
+$memoria = Add-Peca ComboBox @{ Location = '20,374'; Size = '150,26'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14; Font = $miuda }
+$video = Add-Peca ComboBox @{ Location = '174,374'; Size = '142,26'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14; Font = $miuda }
+$onde = Add-Peca ComboBox @{ Location = '320,374'; Size = '118,26'; DropDownStyle = 'DropDownList'; Font = $miuda }
+$livres = Add-Peca CheckBox @{ Location = '442,373'; Size = '78,25'; Font = $miuda }
+$dica = New-Object Windows.Forms.ToolTip
+New-BotaoLivres $livres $dica
+Show-Filtros $memoria $video $onde $maquina $dica
 $filtrar = { if ($modeloAtual) { Show-Modelos $vistos[$combo.SelectedIndex].id } }
-foreach ($p in $memoria, $video) { $p.Add_SelectionChangeCommitted($filtrar) }
+foreach ($p in $memoria, $video, $onde) { $p.Add_SelectionChangeCommitted($filtrar) }
 $livres.Add_CheckedChanged($filtrar)
 [void](Add-Peca Label @{ Text = (T 'painel.modelo'); Location = '20,410'; Size = '64,24' })
 $combo = Add-Peca ComboBox @{ Location = '88,406'; Size = '432,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 20 }
@@ -69,7 +72,7 @@ function Show-Momento {
 }
 Show-Momento
 
-function Set-Livre([bool]$Sim) { foreach ($c in @($conversar, $parar, $aplicar, $memoria, $video, $livres, $combo, $senha, $tirar, $ajudar) + $caixas.Values) { $c.Enabled = $Sim } }
+function Set-Livre([bool]$Sim) { foreach ($c in @($conversar, $parar, $aplicar, $memoria, $video, $onde, $livres, $combo, $senha, $tirar, $ajudar) + $caixas.Values) { $c.Enabled = $Sim } }
 function Start-Tarefa([string[]]$Lista, [string]$Texto, [scriptblock]$Depois) {
     Set-Livre $false
     $fala.Text = $Texto
@@ -89,12 +92,12 @@ function Show-Config($c) {
 }
 function Show-Modelos([string]$Id) {
     # Só os que passam no filtro. Se ele escondeu o escolhido, volta para o modelo em uso, que aparece sempre.
-    $script:vistos = @(Select-Modelos $modelos $maquina $memoria.Tag[$memoria.SelectedIndex] $video.Tag[$video.SelectedIndex] $modeloAtual $livres.Checked)
+    $script:vistos = @(Select-Modelos $modelos $maquina $memoria.Tag[$memoria.SelectedIndex] $video.Tag[$video.SelectedIndex] $modeloAtual $livres.Checked $onde.SelectedIndex $Raiz)
     $combo.BeginUpdate(); $combo.Items.Clear()
     foreach ($m in $vistos) {
         $v = Get-Velocidade $m $maquina $medicao
         $s = Get-Situacao $m $maquina $melhor $v
-        [void]$combo.Items.Add((@($m.nome, $(if ($s -ne 'fora') { T "aqui.$s" $m.ram }), (Format-Velocidade $v)) | Where-Object { $_ }) -join '  -  ')
+        [void]$combo.Items.Add("$(Get-Sinal (Test-Baixado $Raiz $m.id)) " + ((@($m.nome, $(if ($s -ne 'fora') { T "aqui.$s" $m.ram }), (Format-Velocidade $v)) | Where-Object { $_ }) -join '  -  '))
     }
     $combo.EndUpdate()
     $combo.SelectedIndex = [array]::IndexOf(@($vistos.id), $(if ($vistos.id -contains $Id) { $Id } else { $modeloAtual }))

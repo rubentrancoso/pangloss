@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.15
+
+- **See which models are already on your computer.** Each model in the list now has a sign: ✓ already downloaded, ☁ still to be downloaded. A new filter shows only the downloaded ones or only the ones still in the cloud. It works when installing, updating and changing models.
+
 ### 0.3.14
 
 - **A second list, with abliterated models.** These are 16 versions modified by third parties not to refuse requests. The new Abliterated button, next to the memory filters, shows them when installing, updating or changing models. They have no safety filter and can answer worse, so Pangloss never suggests one on its own.
@@ -118,6 +122,10 @@
 
 ## Português
 
+### 0.3.15
+
+- **Veja quais modelos já estão no seu computador.** Cada modelo da lista agora tem um sinal: ✓ já baixado, ☁ ainda por baixar. Um filtro novo mostra só os baixados ou só os que ainda estão na nuvem. Vale ao instalar, atualizar e trocar de modelo.
+
 ### 0.3.14
 
 - **Uma segunda lista, com modelos abliterados.** São 16 versões modificadas por terceiros para não recusar pedidos. O novo botão Abliterados, ao lado dos filtros de memória, mostra essa lista ao instalar, atualizar ou trocar de modelo. Eles não têm filtro de segurança e podem responder pior, por isso o Pangloss nunca sugere um deles sozinho.
@@ -231,6 +239,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.15
+
+- **Sehen, welche Modelle schon auf dem Computer sind.** Jedes Modell in der Liste hat jetzt ein Zeichen: ✓ schon heruntergeladen, ☁ noch herunterzuladen. Ein neuer Filter zeigt nur die heruntergeladenen oder nur die, die noch in der Cloud sind. Das gilt beim Installieren, beim Aktualisieren und beim Modellwechsel.
 
 ### 0.3.14
 

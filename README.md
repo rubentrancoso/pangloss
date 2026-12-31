@@ -59,7 +59,7 @@ Get-FileHash .\PanglossSetup.exe
 
 The memory column is a recommendation, not a measurement. The installer shows how each model should behave on your computer. A quantized model is compressed to use less memory, with a small loss of quality.
 
-The list starts with the models that suit your computer. The two filters above it, one for the computer's memory (RAM) and one for the graphics card's memory (VRAM), show the ones for another size, or all of them. The largest ones are meant for computers with 96 GB of memory or more.
+The list starts with the models that suit your computer. The first two filters above it, one for the computer's memory (RAM) and one for the graphics card's memory (VRAM), show the ones for another size, or all of them. The largest ones are meant for computers with 96 GB of memory or more. The sign next to each model tells you whether it is already on your computer (✓) or still has to be downloaded (☁), and the third filter shows only one group or the other.
 
 ### Abliterated models
 

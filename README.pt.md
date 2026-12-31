@@ -59,7 +59,7 @@ Get-FileHash .\PanglossSetup.exe
 
 A coluna de memória é uma recomendação, não uma medição. O instalador mostra como cada modelo deve ficar no seu computador. Um modelo quantizado é comprimido para usar menos memória, com uma pequena perda de qualidade.
 
-A lista começa com os modelos que servem para o seu computador. Os dois filtros acima dela, um pela memória do computador (RAM) e outro pela memória da placa de vídeo (VRAM), mostram os de outro tamanho, ou todos. Os maiores são para computador com 96 GB de memória ou mais.
+A lista começa com os modelos que servem para o seu computador. Os dois primeiros filtros acima dela, um pela memória do computador (RAM) e outro pela memória da placa de vídeo (VRAM), mostram os de outro tamanho, ou todos. Os maiores são para computador com 96 GB de memória ou mais. O sinal ao lado de cada modelo diz se ele já está no seu computador (✓) ou se ainda precisa ser baixado (☁), e o terceiro filtro mostra só um grupo ou só o outro.
 
 ### Modelos abliterados
 

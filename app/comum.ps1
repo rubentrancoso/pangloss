@@ -188,8 +188,9 @@ function Add-ModeloAtual($Modelos, [string]$Id) {
 function Test-Baixado([string]$Raiz, [string]$Id) {
     $nome, $tag = $Id -split ':', 2
     if ($nome -notmatch '/') { $nome = "library/$nome" }
-    Test-Path -LiteralPath (Join-Path $Raiz "modelos\manifests\registry.ollama.ai\$($nome.Replace('/', '\'))\$tag")
+    [IO.File]::Exists("$($Raiz.TrimEnd('\'))\modelos\manifests\registry.ollama.ai\$($nome.Replace('/', '\'))\$tag")   # a pasta pode estar pela metade, enquanto a pessoa digita
 }
+function Get-Sinal([bool]$Baixado) { if ($Baixado) { [string][char]0x2713 } else { [string][char]0x2601 } }   # o mesmo do filtro: já está aqui, ou ainda na nuvem
 
 function Get-ModeloSugerido($Maquina, $Ritmo, $Modelos) {
     if ($Ritmo.Contas) {
@@ -226,7 +227,7 @@ function Get-Situacao($Modelo, $Maquina, $Sugerido, $Velocidade) {
 
 # ---- Filtros da lista: quanta memória e que placa de vídeo a pessoa quer considerar
 # Cada caixa guarda no Tag o valor de cada linha: -1 é o deste computador, 0 é qualquer um.
-function Show-Filtros($Memoria, $Placa, $Maquina) {
+function Show-Filtros($Memoria, $Placa, $Onde, $Maquina, $Dica) {
     # Escreve as opções na língua atual, sem mudar o que estava escolhido.
     $daqui = @{ ram = $(if ($Maquina.Ram + 1 -ge 8) { -1 }); placa = $(if ($Maquina.Video -ge 2) { -1 }) }   # com menos que isso, a lista ficaria vazia
     $valores = @{ ram = @($daqui.ram, 0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256); placa = @(0, $daqui.placa, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96) }
@@ -238,6 +239,12 @@ function Show-Filtros($Memoria, $Placa, $Maquina) {
         foreach ($v in $caixa.Tag) { [void]$caixa.Items.Add($(switch ($v) { -1 { T "filtro.$nome.daqui" $meu } 0 { T "filtro.$nome.qualquer" } default { T "filtro.$nome" $v } })) }
         $caixa.SelectedIndex = $qual
     }
+    # Onde o modelo está. A posição é o valor: 0 tanto faz, 1 já baixado, 2 ainda na nuvem.
+    $qual = [math]::Max(0, $Onde.SelectedIndex)
+    $Onde.Items.Clear()
+    $Onde.Items.AddRange(@((T 'filtro.onde.qualquer'), "$(Get-Sinal $true) $(T 'filtro.onde.aqui')", "$(Get-Sinal $false) $(T 'filtro.onde.nuvem')"))
+    $Onde.SelectedIndex = $qual
+    $Dica.SetToolTip($Placa, (T 'filtro.placa.sobre')); $Dica.SetToolTip($Onde, (T 'filtro.onde.sobre'))
 }
 function New-BotaoLivres($Botao, $Dica) {
     # Um filtro que fica apertado: ligado, a lista mostra só os abliterados.
@@ -245,11 +252,11 @@ function New-BotaoLivres($Botao, $Dica) {
     $Botao.FlatAppearance.BorderColor = 'Silver'; $Botao.FlatAppearance.CheckedBackColor = [Drawing.Color]::FromArgb(204, 228, 247)
     $Botao.Text = T 'filtro.livres'; $Dica.SetToolTip($Botao, (T 'filtro.livres.sobre'))
 }
-function Select-Modelos($Modelos, $Maquina, [int]$Memoria, [int]$Placa, [string]$Fica, [bool]$Livres) {
-    # Com uma placa escolhida, só os que cabem inteiros nela. $Livres: só os abliterados, em vez dos originais. O modelo em uso ($Fica) aparece sempre.
+function Select-Modelos($Modelos, $Maquina, [int]$Memoria, [int]$Placa, [string[]]$Fica, [bool]$Livres, [int]$Onde, [string]$Raiz) {
+    # Com uma placa escolhida, só os que cabem inteiros nela. $Livres: só os abliterados, em vez dos originais. $Onde: 1 só os já baixados em $Raiz, 2 só os outros. O modelo em uso ($Fica) aparece sempre.
     $video = if ($Placa -lt 0) { $Maquina.Video } else { $Placa }
     $pc = [pscustomobject]@{ Ram = $(if ($Memoria -lt 0) { $Maquina.Ram } else { $Memoria }); Video = $(if ($Placa) { $video } elseif ($Memoria -lt 0) { $Maquina.Video } else { 0 }) }
-    $Modelos | Where-Object { $_.id -eq $Fica -or ([bool]$_.original -eq $Livres -and (-not $Memoria -or (Test-Cabe $_ $pc)) -and (-not $Placa -or (Test-NaPlaca $_ $video))) }
+    $Modelos | Where-Object { $_.id -in $Fica -or ([bool]$_.original -eq $Livres -and (-not $Onde -or (Test-Baixado $Raiz $_.id) -eq ($Onde -eq 1)) -and (-not $Memoria -or (Test-Cabe $_ $pc)) -and (-not $Placa -or (Test-NaPlaca $_ $video))) }
 }
 
 function Get-Contexto($Maquina) {
