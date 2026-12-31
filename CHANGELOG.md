@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.14
+
+- **A second list, with abliterated models.** These are 16 versions modified by third parties not to refuse requests. The new Abliterated button, next to the memory filters, shows them when installing, updating or changing models. They have no safety filter and can answer worse, so Pangloss never suggests one on its own.
+
 ### 0.3.13
 
 - **The date and time no longer ask for permission.** When the AI only needs to know what day or time it is, it now checks right away, as it already did with web searches. The terminal, files, programs and sending e-mail still ask.
@@ -114,6 +118,10 @@
 
 ## Português
 
+### 0.3.14
+
+- **Uma segunda lista, com modelos abliterados.** São 16 versões modificadas por terceiros para não recusar pedidos. O novo botão Abliterados, ao lado dos filtros de memória, mostra essa lista ao instalar, atualizar ou trocar de modelo. Eles não têm filtro de segurança e podem responder pior, por isso o Pangloss nunca sugere um deles sozinho.
+
 ### 0.3.13
 
 - **Data e hora sem pedir permissão.** Quando a IA só precisa saber o dia ou a hora, ela agora consulta direto, como já fazia com a busca na web. Terminal, arquivos, programas e envio de e-mail continuam pedindo.
@@ -223,6 +231,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.14
+
+- **Eine zweite Liste mit abliterierten Modellen.** Das sind 16 Versionen, die Dritte so geändert haben, dass sie keine Anfragen ablehnen. Die neue Schaltfläche Abliteriert neben den Speicherfiltern zeigt sie beim Installieren, beim Aktualisieren und beim Modellwechsel. Sie haben keinen Schutzfilter und antworten eventuell schlechter, deshalb schlägt Pangloss nie von sich aus eines vor.
 
 ### 0.3.13
 

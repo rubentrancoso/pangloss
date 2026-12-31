@@ -368,7 +368,8 @@ def avisos(s, m, vistas, antes, modelo):
         video = max([megas(p['total']) / 1024 for p in vistas] or [0])
         # Fora da placa, conta o que o modelo lê por vez, e não o tamanho: um menor pode ser mais lento.
         peso = lambda f: f.get('por_vez') or f['gb']
-        cabem = [f for f in fichas if f['gb'] < atual['gb'] / 1.3 and (f['gb'] + 1 <= video or peso(f) < peso(atual) * (.7 if f.get('por_vez') else .5))]
+        # Só sugere do mesmo tipo: quem usa um original não recebe a sugestão de um abliterado, nem o contrário.
+        cabem = [f for f in fichas if bool(f.get('original')) == bool(atual.get('original')) and f['gb'] < atual['gb'] / 1.3 and (f['gb'] + 1 <= video or peso(f) < peso(atual) * (.7 if f.get('por_vez') else .5))]
         if cabem:
             lista.append({'texto': 'otim.aviso.menor', 'valor': max(cabem, key=lambda f: f['gb'])['nome']})
     if not lista and m['parte'] >= 99 and m['resposta'] < 8:

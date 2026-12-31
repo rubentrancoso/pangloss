@@ -61,6 +61,31 @@ A coluna de memória é uma recomendação, não uma medição. O instalador mos
 
 A lista começa com os modelos que servem para o seu computador. Os dois filtros acima dela, um pela memória do computador (RAM) e outro pela memória da placa de vídeo (VRAM), mostram os de outro tamanho, ou todos. Os maiores são para computador com 96 GB de memória ou mais.
 
+### Modelos abliterados
+
+Um modelo *abliterado* é um modelo já existente que outra pessoa modificou para que ele não recuse pedidos. O botão **Abliterados**, ao lado dos filtros, troca a lista por essas versões; aperte de novo para voltar.
+
+| Modelo | Baixa | Memória | Quantizado | Modificado por |
+|---|---:|---:|---|---|
+| Qwen 3.5 0.8B abliterated | 1,0 GB | 8 GB | 8 bits | huihui_ai |
+| Qwen 3.5 2B abliterated | 2,7 GB | 8 GB | 8 bits | huihui_ai |
+| Qwen 3.5 4B abliterated | 3,3 GB | 12 GB | 4 bits | huihui_ai |
+| Gemma 4 E2B abliterated | 4,4 GB | 12 GB | 4 bits | huihui_ai |
+| Gemma 4 E4B abliterated | 6,3 GB | 16 GB | 4 bits | huihui_ai |
+| Qwen 3.5 9B abliterated | 6,6 GB | 16 GB | 4 bits | huihui_ai |
+| Gemma 4 12B abliterated | 7,6 GB | 16 GB | 4 bits | huihui_ai |
+| GPT-OSS 20B abliterated | 13,8 GB | 24 GB | 4 bits | huihui_ai |
+| Qwen 3.8 27B abliterated | 17,7 GB | 32 GB | 4 bits | huihui_ai |
+| Gemma 4 26B abliterated | 18,0 GB | 32 GB | 4 bits | huihui_ai |
+| GLM 4.7 Flash abliterated | 18,8 GB | 32 GB | 4 bits | huihui_ai |
+| Gemma 4 31B abliterated | 19,9 GB | 32 GB | 4 bits | huihui_ai |
+| Muse Glimmer 1.5 30B abliterated | 21,1 GB | 32 GB | 4 bits | robit |
+| Qwen 4 35B abliterated | 36,1 GB | 48 GB | 4 bits | huihui_ai |
+| Qwen 3.5 122B abliterated | 81,4 GB | 128 GB | 4 bits | huihui_ai |
+| GPT-OSS 120B abliterated | 87,9 GB | 128 GB | 4 bits | huihui_ai |
+
+Eles não têm filtro de segurança: podem responder com conteúdo errado, ofensivo ou perigoso, e a modificação pode piorar as respostas. Não são feitos nem aprovados pelas empresas dos modelos originais, e o uso é por sua conta. O Pangloss nunca sugere um deles: só baixa se você escolher. A IA continua pedindo permissão para usar o terminal, os arquivos e os programas, como com qualquer outro modelo.
+
 ### Rápido ou pensado
 
 Se o modelo sabe pensar antes de responder, ele aparece com mais de um modo na lista de modelos da conversa. Nenhum deles baixa nada a mais:

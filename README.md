@@ -61,6 +61,31 @@ The memory column is a recommendation, not a measurement. The installer shows ho
 
 The list starts with the models that suit your computer. The two filters above it, one for the computer's memory (RAM) and one for the graphics card's memory (VRAM), show the ones for another size, or all of them. The largest ones are meant for computers with 96 GB of memory or more.
 
+### Abliterated models
+
+An *abliterated* model is an existing model that someone else modified so that it does not refuse requests. The **Abliterated** button, next to the filters, swaps the list for these versions; press it again to go back.
+
+| Model | Download | Memory | Quantized | Modified by |
+|---|---:|---:|---|---|
+| Qwen 3.5 0.8B abliterated | 1.0 GB | 8 GB | 8 bits | huihui_ai |
+| Qwen 3.5 2B abliterated | 2.7 GB | 8 GB | 8 bits | huihui_ai |
+| Qwen 3.5 4B abliterated | 3.3 GB | 12 GB | 4 bits | huihui_ai |
+| Gemma 4 E2B abliterated | 4.4 GB | 12 GB | 4 bits | huihui_ai |
+| Gemma 4 E4B abliterated | 6.3 GB | 16 GB | 4 bits | huihui_ai |
+| Qwen 3.5 9B abliterated | 6.6 GB | 16 GB | 4 bits | huihui_ai |
+| Gemma 4 12B abliterated | 7.6 GB | 16 GB | 4 bits | huihui_ai |
+| GPT-OSS 20B abliterated | 13.8 GB | 24 GB | 4 bits | huihui_ai |
+| Qwen 3.8 27B abliterated | 17.7 GB | 32 GB | 4 bits | huihui_ai |
+| Gemma 4 26B abliterated | 18.0 GB | 32 GB | 4 bits | huihui_ai |
+| GLM 4.7 Flash abliterated | 18.8 GB | 32 GB | 4 bits | huihui_ai |
+| Gemma 4 31B abliterated | 19.9 GB | 32 GB | 4 bits | huihui_ai |
+| Muse Glimmer 1.5 30B abliterated | 21.1 GB | 32 GB | 4 bits | robit |
+| Qwen 4 35B abliterated | 36.1 GB | 48 GB | 4 bits | huihui_ai |
+| Qwen 3.5 122B abliterated | 81.4 GB | 128 GB | 4 bits | huihui_ai |
+| GPT-OSS 120B abliterated | 87.9 GB | 128 GB | 4 bits | huihui_ai |
+
+They have no safety filter, so they can answer with wrong, offensive or dangerous content, and the change can make the answers worse. They are not made or endorsed by the companies behind the original models, and what is done with them is up to you. Pangloss never suggests one: it only downloads one if you choose it. The AI keeps asking for permission to use the terminal, files and programs, as with any other model.
+
 ### Fast or thinking
 
 If the model can think before it answers, it appears with more than one mode in the chat's model list. None of them downloads anything extra:

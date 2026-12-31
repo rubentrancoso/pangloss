@@ -61,6 +61,31 @@ Die Angabe zum Arbeitsspeicher ist eine Empfehlung, keine Messung. Das Installat
 
 Die Liste beginnt mit den Modellen, die zu Ihrem Computer passen. Die beiden Filter darüber, einer für den Arbeitsspeicher (RAM) und einer für den Speicher der Grafikkarte (VRAM), zeigen die Modelle für eine andere Größe oder alle. Die größten sind für Computer ab 96 GB Arbeitsspeicher gedacht.
 
+### Abliterierte Modelle
+
+Ein *abliteriertes* Modell ist ein vorhandenes Modell, das jemand anderes so geändert hat, dass es keine Anfragen ablehnt. Die Schaltfläche **Abliteriert** neben den Filtern zeigt stattdessen diese Versionen; ein weiterer Klick führt zurück.
+
+| Modell | Download | Arbeitsspeicher | Quantisiert | Geändert von |
+|---|---:|---:|---|---|
+| Qwen 3.5 0.8B abliterated | 1,0 GB | 8 GB | 8 Bit | huihui_ai |
+| Qwen 3.5 2B abliterated | 2,7 GB | 8 GB | 8 Bit | huihui_ai |
+| Qwen 3.5 4B abliterated | 3,3 GB | 12 GB | 4 Bit | huihui_ai |
+| Gemma 4 E2B abliterated | 4,4 GB | 12 GB | 4 Bit | huihui_ai |
+| Gemma 4 E4B abliterated | 6,3 GB | 16 GB | 4 Bit | huihui_ai |
+| Qwen 3.5 9B abliterated | 6,6 GB | 16 GB | 4 Bit | huihui_ai |
+| Gemma 4 12B abliterated | 7,6 GB | 16 GB | 4 Bit | huihui_ai |
+| GPT-OSS 20B abliterated | 13,8 GB | 24 GB | 4 Bit | huihui_ai |
+| Qwen 3.8 27B abliterated | 17,7 GB | 32 GB | 4 Bit | huihui_ai |
+| Gemma 4 26B abliterated | 18,0 GB | 32 GB | 4 Bit | huihui_ai |
+| GLM 4.7 Flash abliterated | 18,8 GB | 32 GB | 4 Bit | huihui_ai |
+| Gemma 4 31B abliterated | 19,9 GB | 32 GB | 4 Bit | huihui_ai |
+| Muse Glimmer 1.5 30B abliterated | 21,1 GB | 32 GB | 4 Bit | robit |
+| Qwen 4 35B abliterated | 36,1 GB | 48 GB | 4 Bit | huihui_ai |
+| Qwen 3.5 122B abliterated | 81,4 GB | 128 GB | 4 Bit | huihui_ai |
+| GPT-OSS 120B abliterated | 87,9 GB | 128 GB | 4 Bit | huihui_ai |
+
+Sie haben keinen Schutzfilter: Sie können mit falschen, beleidigenden oder gefährlichen Inhalten antworten, und die Änderung kann die Antworten verschlechtern. Sie stammen nicht von den Firmen hinter den Originalmodellen und sind von ihnen nicht freigegeben; die Nutzung liegt in Ihrer Verantwortung. Pangloss schlägt nie eines davon vor und lädt es nur herunter, wenn Sie es auswählen. Die KI fragt weiterhin um Erlaubnis für Terminal, Dateien und Programme, wie bei jedem anderen Modell.
+
 ### Schnell oder gründlich
 
 Kann das Modell vor der Antwort nachdenken, erscheint es in der Modellliste des Chats mit mehreren Modi. Keiner davon lädt etwas zusätzlich herunter:

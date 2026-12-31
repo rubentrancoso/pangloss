@@ -215,12 +215,13 @@ function Get-Quantizado($Modelo) {
 function Get-Situacao($Modelo, $Maquina, $Sugerido, $Velocidade) {
     # Como o modelo fica neste computador: pela velocidade, se já houve medição aqui; senão, só pelo tamanho.
     # Quem lê até 4,5 GB por vez anda bem mesmo sem caber na placa. "basico": pequeno demais para recomendar.
+    # "original": modificado por terceiros (abliterado); é escolha da pessoa, nunca recomendação nossa.
     if ($Modelo.id -eq $Sugerido.id) { return 'melhor' }
     if (-not (Test-Cabe $Modelo $Maquina)) { return 'memoria' }
     if (-not $Modelo.gb) { return 'fora' }   # não é da nossa lista: nada a dizer sobre ele
     if ($Velocidade) { if ($Velocidade.Valor -lt $Fluente) { return 'lento' } }
     elseif (-not ((Get-Peso $Modelo) -le 4.5 -or $Modelo.gb + 1 -le $Maquina.Video)) { return 'lento' }
-    if (-not $Modelo.basico -and $Modelo.gb -ge $Sugerido.gb / 3) { 'recomendado' } else { 'bem' }
+    if (-not $Modelo.basico -and -not $Modelo.original -and $Modelo.gb -ge $Sugerido.gb / 3) { 'recomendado' } else { 'bem' }
 }
 
 # ---- Filtros da lista: quanta memória e que placa de vídeo a pessoa quer considerar
@@ -238,11 +239,17 @@ function Show-Filtros($Memoria, $Placa, $Maquina) {
         $caixa.SelectedIndex = $qual
     }
 }
-function Select-Modelos($Modelos, $Maquina, [int]$Memoria, [int]$Placa, [string]$Fica) {
-    # Com uma placa escolhida, só os que cabem inteiros nela. O modelo em uso ($Fica) aparece sempre.
+function New-BotaoLivres($Botao, $Dica) {
+    # Um filtro que fica apertado: ligado, a lista mostra só os abliterados.
+    $Botao.Appearance = 'Button'; $Botao.FlatStyle = 'Flat'; $Botao.TextAlign = 'MiddleCenter'
+    $Botao.FlatAppearance.BorderColor = 'Silver'; $Botao.FlatAppearance.CheckedBackColor = [Drawing.Color]::FromArgb(204, 228, 247)
+    $Botao.Text = T 'filtro.livres'; $Dica.SetToolTip($Botao, (T 'filtro.livres.sobre'))
+}
+function Select-Modelos($Modelos, $Maquina, [int]$Memoria, [int]$Placa, [string]$Fica, [bool]$Livres) {
+    # Com uma placa escolhida, só os que cabem inteiros nela. $Livres: só os abliterados, em vez dos originais. O modelo em uso ($Fica) aparece sempre.
     $video = if ($Placa -lt 0) { $Maquina.Video } else { $Placa }
     $pc = [pscustomobject]@{ Ram = $(if ($Memoria -lt 0) { $Maquina.Ram } else { $Memoria }); Video = $(if ($Placa) { $video } elseif ($Memoria -lt 0) { $Maquina.Video } else { 0 }) }
-    $Modelos | Where-Object { $_.id -eq $Fica -or ((-not $Memoria -or (Test-Cabe $_ $pc)) -and (-not $Placa -or (Test-NaPlaca $_ $video))) }
+    $Modelos | Where-Object { $_.id -eq $Fica -or ([bool]$_.original -eq $Livres -and (-not $Memoria -or (Test-Cabe $_ $pc)) -and (-not $Placa -or (Test-NaPlaca $_ $video))) }
 }
 
 function Get-Contexto($Maquina) {

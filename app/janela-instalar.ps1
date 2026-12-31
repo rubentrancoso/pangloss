@@ -41,12 +41,14 @@ $falar = Add-Peca LinkLabel @{ Location = '18,18'; Size = '390,24' }
 $falar.Add_LinkClicked({ Start-Process $Contato })
 $chamada = Add-Peca Label @{ Location = '20,48'; Size = '520,28'; Font = (New-Object Drawing.Font 'Segoe UI Semibold', 13) }
 $resumo = Add-Peca Label @{ Location = '20,80'; Size = '520,42' }
-$mostrar = Add-Peca Label @{ Location = '20,127'; Size = '66,24' }
-$memoria = Add-Peca ComboBox @{ Location = '88,124'; Size = '222,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14 }
-$video = Add-Peca ComboBox @{ Location = '318,124'; Size = '222,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14 }
+$memoria = Add-Peca ComboBox @{ Location = '20,124'; Size = '172,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14 }
+$video = Add-Peca ComboBox @{ Location = '198,124'; Size = '212,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14 }
+$livres = Add-Peca CheckBox @{ Location = '416,123'; Size = '124,28' }
+$dica = New-Object Windows.Forms.ToolTip
+$livres.Add_CheckedChanged({ Show-Lista })
 foreach ($p in $memoria, $video) { $p.Add_SelectionChangeCommitted({ Show-Lista }) }
 $lista = Add-Peca ListView @{ Location = '20,160'; Size = '520,156'; View = 'Details'; FullRowSelect = $true; MultiSelect = $false; HideSelection = $false; HeaderStyle = 'Nonclickable' }
-foreach ($l in 168, 70, 94, 166) { [void]$lista.Columns.Add('', $l) }
+foreach ($l in 206, 64, 90, 138) { [void]$lista.Columns.Add('', $l) }
 $sobre = Add-Peca Label @{ Location = '20,320'; Size = '520,62'; ForeColor = 'DimGray' }
 $resultado = Add-Peca Label @{ Location = '20,130'; Size = '520,252'; Visible = $false }   # no fim, no lugar da lista: a velocidade medida
 $rotulo = Add-Peca Label @{ Location = '20,388'; Size = '520,22' }
@@ -64,7 +66,7 @@ $convite = Add-Peca LinkLabel @{ Location = '20,589'; Size = '215,44'; TextAlign
 $convite.Add_LinkClicked({ Start-Process $Comunidade })
 if ($soTirar) {
     # Sem modelo, sem mudar de pasta e sem Instalar: o resto sobe para o lugar que sobrou.
-    $resumo.Visible = $mostrar.Visible = $memoria.Visible = $video.Visible = $lista.Visible = $sobre.Visible = $mudar.Visible = $acao.Visible = $ajudar.Visible = $oque.Visible = $false
+    $resumo.Visible = $memoria.Visible = $video.Visible = $livres.Visible = $lista.Visible = $sobre.Visible = $mudar.Visible = $acao.Visible = $ajudar.Visible = $oque.Visible = $false
     $pasta.ReadOnly = $true; $pasta.Width = 520
     $tirar.Bounds = $acao.Bounds
     foreach ($p in $rotulo, $pasta) { $p.Top -= 292 }
@@ -76,9 +78,9 @@ if ($atualizar) {
     foreach ($p in $lingua, $rotulo, $pasta, $mudar, $tirar) { $p.Visible = $false }
     foreach ($p in $chamada, $resumo, $lista, $sobre, $barra, $fala) { $p.Width = 640 }
     $resumo.Height = 62
-    $n = 0; foreach ($l in 184, 74, 98, 162) { $lista.Columns[$n++].Width = $l }
+    $n = 0; foreach ($l in 210, 70, 94, 142) { $lista.Columns[$n++].Width = $l }
     [void]$lista.Columns.Add('', 98)
-    $mostrar.Top = 149; $memoria.Top = $video.Top = 146
+    $memoria.Top = $video.Top = 146; $livres.Top = 145
     $lista.Top = 182; $lista.Height = 226; $sobre.Top = 414
     $barra.Top = 134
     $ajudar.Top = 530; $ajudar.Width = 500; $oque.Top = 531; $oque.Left = 530
@@ -87,7 +89,7 @@ if ($atualizar) {
 function Set-Tela {
     # Ao atualizar, a mesma janela tem duas formas: a escolha e o andamento.
     $escolher = $script:momento -eq 'escolher'
-    $mostrar.Visible = $memoria.Visible = $video.Visible = $lista.Visible = $sobre.Visible = $ajudar.Visible = $oque.Visible = $escolher
+    $memoria.Visible = $video.Visible = $livres.Visible = $lista.Visible = $sobre.Visible = $ajudar.Visible = $oque.Visible = $escolher
     $barra.Visible = -not $escolher
     $fala.Top, $fala.Height, $base = if ($escolher) { 480, 46, 564 } else { 160, 90, 262 }
     $j.ClientSize = "680,$($base + 48)"
@@ -135,9 +137,9 @@ function Update-Modelo {
 function Show-Lista {
     $n = 0
     foreach ($c in @('modelo', 'tamanho', 'quantizado', 'aqui', 'velocidade')[0..($lista.Columns.Count - 1)]) { $lista.Columns[$n++].Text = T "lista.$c" }
-    $script:vistos = @(Select-Modelos $modelos $maquina $memoria.Tag[$memoria.SelectedIndex] $video.Tag[$video.SelectedIndex] $modeloAtual)
-    # Se o filtro escondeu o escolhido, vale o modelo em uso, o recomendado ou o maior que roda aqui, nesta ordem. Um que não cabe, só se não houver outro.
-    $escolhido = @(@($script:escolha, $modeloAtual, $sugerido) + @($vistos | Where-Object { Test-Cabe $_ $maquina } | Sort-Object gb -Descending).id + $vistos[0].id | Where-Object { $vistos.id -contains $_ })[0]
+    $script:vistos = @(Select-Modelos $modelos $maquina $memoria.Tag[$memoria.SelectedIndex] $video.Tag[$video.SelectedIndex] $modeloAtual $livres.Checked)
+    # Se o filtro escondeu o escolhido, vale o modelo em uso, o recomendado, a versão abliterada dele ou o maior que roda aqui, nesta ordem. Um que não cabe, só se não houver outro.
+    $escolhido = @(@($script:escolha, $modeloAtual, $sugerido) + @($modelos | Where-Object original -eq $sugerido).id + @($vistos | Where-Object { Test-Cabe $_ $maquina } | Sort-Object gb -Descending).id + $vistos[0].id | Where-Object { $vistos.id -contains $_ })[0]
     $lista.BeginUpdate(); $lista.Items.Clear()
     $melhor = $modelos | Where-Object id -eq $sugerido
     foreach ($m in $vistos) {
@@ -172,7 +174,7 @@ function Update-Atualizacao {
 }
 function Update-Textos {
     $ajudar.Text = T 'ajudar.caixa'; $oque.Text = T 'ajudar.link'
-    $mostrar.Text = T 'filtro.mostrar'; Show-Filtros $memoria $video $maquina
+    Show-Filtros $memoria $video $maquina; New-BotaoLivres $livres $dica
     if ($atualizar) { Update-Atualizacao; return }
     # Reescreve a janela inteira na língua escolhida.
     $j.Text = T $(if ($soTirar) { 'apagar.titulo' } else { 'janela.titulo' })
@@ -182,7 +184,7 @@ function Update-Textos {
     Show-Lista
     $resultado.Text = $script:medido
     $resultado.Visible = $script:momento -eq 'feito' -and $script:medido
-    $mostrar.Visible = $memoria.Visible = $video.Visible = $lista.Visible = $sobre.Visible = -not ($script:momento -eq 'feito' -and $script:medido) -and -not $soTirar
+    $memoria.Visible = $video.Visible = $livres.Visible = $lista.Visible = $sobre.Visible = -not ($script:momento -eq 'feito' -and $script:medido) -and -not $soTirar
     $ajudar.Visible = $oque.Visible = -not $soTirar -and $script:momento -ne 'feito'
     $rotulo.Text = T 'janela.pasta'
     $mudar.Text = T 'janela.mudar'
@@ -214,7 +216,7 @@ $mudar.Add_Click({
     $d = New-Object Windows.Forms.FolderBrowserDialog -Property @{ Description = (T 'janela.escolher_pasta') }
     if ($d.ShowDialog() -eq 'OK') { $pasta.Text = $(if (Test-Instalacao $d.SelectedPath) { $d.SelectedPath } else { Join-Path $d.SelectedPath 'Pangloss' }) }
 })
-function Set-Livre([bool]$Sim) { $lingua.Enabled = $memoria.Enabled = $video.Enabled = $lista.Enabled = $pasta.Enabled = $mudar.Enabled = $acao.Enabled = $tirar.Enabled = $ajudar.Enabled = $Sim }
+function Set-Livre([bool]$Sim) { $lingua.Enabled = $memoria.Enabled = $video.Enabled = $livres.Enabled = $lista.Enabled = $pasta.Enabled = $mudar.Enabled = $acao.Enabled = $tirar.Enabled = $ajudar.Enabled = $Sim }
 function Stop-Motor {
     # O motor e o que ele abriu (download, extração) fazem parte desta instalação.
     if ($script:motor -and -not $script:motor.HasExited) { Start-Process "$env:SystemRoot\System32\taskkill.exe" "/PID $($script:motor.Id) /T /F" -WindowStyle Hidden -Wait }
@@ -278,7 +280,7 @@ $acao.Add_Click({
         $j.Close(); return
     }
     # A troca de modelo pode ter sido o motivo da falha (falta de espaço, por exemplo): volta à escolha.
-    if ($atualizar -and $script:momento -eq 'parou' -and $script:escolha -ne $modeloAtual) { $memoria.Enabled = $video.Enabled = $lista.Enabled = $ajudar.Enabled = $true; $script:momento = 'escolher'; Update-Textos; return }
+    if ($atualizar -and $script:momento -eq 'parou' -and $script:escolha -ne $modeloAtual) { $memoria.Enabled = $video.Enabled = $livres.Enabled = $lista.Enabled = $ajudar.Enabled = $true; $script:momento = 'escolher'; Update-Textos; return }
     Start-Instalacao
 })
 $sair.Add_Click({ $j.Close() })
