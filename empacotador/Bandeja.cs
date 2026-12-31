@@ -147,7 +147,7 @@ sealed class Bandeja : ApplicationContext {
     const string ChaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run";
     // Onde ficam as versões publicadas. É uma leitura pública: não manda nada sobre a pessoa nem sobre o computador.
     const string UltimaVersao = "https://api.github.com/repos/rubentrancoso/pangloss/releases/latest";
-    const string BaixarDe = "https://github.com/rubentrancoso/pangloss/releases/download/";
+    const string Versoes = "https://github.com/rubentrancoso/pangloss/releases/", BaixarDe = Versoes + "download/";
     const string NomeInstalador = "PanglossSetup.exe";
     const string IdAvisos = "Pangloss";   // o mesmo das janelas, em comum.ps1; o desinstalar.ps1 apaga o registro dele
     const long MaiorInstalador = 200L * 1024 * 1024;
@@ -188,7 +188,9 @@ sealed class Bandeja : ApplicationContext {
 
         verde = Desenhar(Color.LimeGreen); amarelo = Desenhar(Color.Gold); vermelho = Desenhar(Color.Red); cinza = Desenhar(Color.DarkGray);
         var menu = new ContextMenuStrip();
-        menu.Items.Add(new ToolStripMenuItem(T("produto") + (versao == null ? "" : " " + versao)) { Enabled = false });
+        // O nome com a versão abre a página do que mudou nela.
+        menu.Items.Add(versao == null ? new ToolStripMenuItem(T("produto")) { Enabled = false }
+            : new ToolStripMenuItem(string.Format(T("bandeja.novidades"), T("produto") + " " + versao), null, delegate { AbrirPagina(Versoes + "tag/v" + versao); }));
         menu.Items.Add(estado = new ToolStripMenuItem(T("painel.conferindo")) { Enabled = false });
         menu.Items.Add(placa = new ToolStripMenuItem("") { Enabled = false, Visible = false });
         menu.Items.Add(novidade = new ToolStripMenuItem("", null, delegate { Atualizar(); }) { Visible = false });

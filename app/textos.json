@@ -173,6 +173,7 @@
 "painel.salvar_abrir": {"pt": "Salvar e abrir a conversa", "en": "Save and open the chat", "de": "Speichern und Chat öffnen"},
 "bandeja.funcoes": {"pt": "Escolher funções...", "en": "Choose features...", "de": "Funktionen wählen..."},
 "bandeja.desempenho": {"pt": "Ver desempenho...", "en": "Show performance...", "de": "Leistung anzeigen..."},
+"bandeja.novidades": {"pt": "{0}: o que mudou...", "en": "{0}: what's new...", "de": "{0}: Neuerungen..."},
 "bandeja.comunidade": {"pt": "Comunidade e ajuda...", "en": "Community and help...", "de": "Community und Hilfe..."},
 "desemp.titulo": {"pt": "Desempenho", "en": "Performance", "de": "Leistung"},
 "desemp.conferindo": {"pt": "Conferindo o computador...", "en": "Checking the computer...", "de": "Computer wird geprüft..."},

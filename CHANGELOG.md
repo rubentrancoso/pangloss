@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.10
+
+- **See what changed.** The first item of the menu next to the clock, with the name and version, now opens the page with what is new in that version.
+
 ### 0.3.9
 
 - **Faster answers with some models.** Some models guess the next words and check them afterwards. When most guesses are wrong, this makes the answer slower. Pangloss now tests with and without guessing on your computer and uses the faster way in every chat.
@@ -96,6 +100,10 @@
 
 ## Português
 
+### 0.3.10
+
+- **Veja o que mudou.** O primeiro item do menu ao lado do relógio, com o nome e a versão, agora abre a página com as novidades daquela versão.
+
 ### 0.3.9
 
 - **Respostas mais rápidas em alguns modelos.** Alguns modelos adivinham as palavras seguintes e conferem depois. Quando erram muito, isso deixa a resposta mais lenta. O Pangloss agora testa com e sem adivinhação no seu computador e usa o jeito mais rápido em todas as conversas.
@@ -187,6 +195,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.10
+
+- **Sehen, was neu ist.** Der erste Eintrag im Menü neben der Uhr, mit Name und Version, öffnet jetzt die Seite mit den Neuerungen dieser Version.
 
 ### 0.3.9
 
