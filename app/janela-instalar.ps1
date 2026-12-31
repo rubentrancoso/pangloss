@@ -24,7 +24,7 @@ $sugerido = Get-ModeloSugerido $maquina $ritmo $modelos
 $modeloAtual = [string]$configAntes.modelo
 if ($atualizar) { $modelos = @(Add-ModeloAtual $modelos $modeloAtual) }
 $versaoNova = (Read-Json (Join-Path $PSScriptRoot 'versoes.json')).produto
-function Test-PelaMetade { Test-Path -LiteralPath (Join-Path $pasta.Text 'antes\em-andamento') }   # a troca não terminou nem voltou atrás
+function Test-PelaMetade { [IO.File]::Exists("$($pasta.Text)\antes\em-andamento") }   # a troca não terminou nem voltou atrás
 if ($atualizar) {
     $primeira = $false
     $unica = New-Object Threading.Mutex $true, ((Get-NomeBandeja $pastaInicial) + ' atualizar'), ([ref]$primeira)

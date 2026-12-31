@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.16
+
+- **A clear message when the folder is on a disk that does not exist.** Before, choosing such a folder and clicking Install opened a technical error window. Now the installer asks for a folder on a disk of this computer.
+
 ### 0.3.15
 
 - **See which models are already on your computer.** Each model in the list now has a sign: ✓ already downloaded, ☁ still to be downloaded. A new filter shows only the downloaded ones or only the ones still in the cloud. It works when installing, updating and changing models.
@@ -122,6 +126,10 @@
 
 ## Português
 
+### 0.3.16
+
+- **Mensagem clara quando a pasta fica em um disco que não existe.** Antes, escolher uma pasta assim e clicar em Instalar abria uma janela de erro técnica. Agora o instalador pede uma pasta em um disco deste computador.
+
 ### 0.3.15
 
 - **Veja quais modelos já estão no seu computador.** Cada modelo da lista agora tem um sinal: ✓ já baixado, ☁ ainda por baixar. Um filtro novo mostra só os baixados ou só os que ainda estão na nuvem. Vale ao instalar, atualizar e trocar de modelo.
@@ -239,6 +247,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.16
+
+- **Klare Meldung, wenn der Ordner auf einem nicht vorhandenen Laufwerk liegt.** Bisher öffnete sich beim Klick auf Installieren ein technisches Fehlerfenster. Jetzt bittet das Installationsprogramm um einen Ordner auf einem Laufwerk dieses Computers.
 
 ### 0.3.15
 

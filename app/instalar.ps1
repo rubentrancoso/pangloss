@@ -16,13 +16,14 @@ param(
 $ProgressPreference = 'SilentlyContinue'
 try { $Raiz = [IO.Path]::GetFullPath($Pasta).TrimEnd('\') } catch { $Raiz = '' }   # caminho que o Windows não aceita: recusado na conferência
 Set-Idioma $Lingua $Raiz
-$registro = Join-Path "$Raiz\" 'registro\instalacao.log'
+# Combine e não Join-Path: uma unidade que não existe tem de chegar até a conferência, que explica o motivo.
+$registro = [IO.Path]::Combine("$Raiz\", 'registro\instalacao.log')
 $versoes = Read-Json (Join-Path $PSScriptRoot 'versoes.json')
 $modelos = Read-Json (Join-Path $PSScriptRoot 'modelos.json')
-$programas = Join-Path $Raiz 'programas'
-$cache = Join-Path $Raiz 'cache'
-$antes = Join-Path "$Raiz\" 'antes'   # a versão anterior, guardada até a nova funcionar
-$marcaAntes = Join-Path $antes 'em-andamento'
+$programas = [IO.Path]::Combine($Raiz, 'programas')
+$cache = [IO.Path]::Combine($Raiz, 'cache')
+$antes = [IO.Path]::Combine("$Raiz\", 'antes')   # a versão anterior, guardada até a nova funcionar
+$marcaAntes = [IO.Path]::Combine($antes, 'em-andamento')
 $script:trocando = $false
 $Etapas = 10
 $script:etapa = 0
@@ -230,7 +231,7 @@ try {
     if (-not [Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { throw (New-Aviso (T 'erro.64bits')) }
     if ([Environment]::OSVersion.Version.Build -lt 17763) { throw (New-Aviso (T 'erro.windows')) }
     if ($Raiz.Length -gt 70) { throw (New-Aviso (T 'erro.caminho_longo')) }
-    if ($Raiz -match '^\\\\' -or $Raiz.Length -lt 5) { throw (New-Aviso (T 'erro.disco_local')) }
+    if ($Raiz -match '^\\\\' -or $Raiz.Length -lt 5 -or -not [IO.Directory]::Exists([IO.Path]::GetPathRoot($Raiz))) { throw (New-Aviso (T 'erro.disco_local')) }
     if ($Raiz -match '\\OneDrive') { throw (New-Aviso (T 'erro.onedrive')) }
     if ((Test-Path -LiteralPath $Raiz) -and -not (Test-Instalacao $Raiz) -and (Get-ChildItem -LiteralPath $Raiz -Force | Select-Object -First 1)) {
         throw (New-Aviso (T 'erro.pasta_ocupada' $Raiz))

@@ -275,7 +275,7 @@ function Find-Navegador {
 
 function Get-NavegadorConversa([string]$Raiz) {
     # O navegador aberto com o perfil desta instalação. O do dia a dia da pessoa, e o que a IA usa, ficam de fora.
-    $perfil = (Join-Path $Raiz.TrimEnd('\') 'dados\janela')
+    $perfil = "$($Raiz.TrimEnd('\'))\dados\janela"   # Join-Path falha se a unidade não existe
     Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" |
         Where-Object { $_.CommandLine -and $_.CommandLine -notmatch ' --type=' -and $_.CommandLine -match ([regex]::Escape($perfil) + '["\\\s]*(\s|$)') } |
         ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
