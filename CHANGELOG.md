@@ -4,6 +4,12 @@
 
 ## English
 
+### 0.3.12
+
+- **More models, up to the largest that fit in a PC.** The list grew from 11 to 20, with new ones from Google, Meta (Muse), OpenAI, NVIDIA, Mistral, Alibaba, Xiaomi and Z.ai, including models for computers with 64, 96, 128 GB of memory or more. Each one says who makes it.
+- **Filter by memory.** Above the list you can choose the computer's memory (RAM) and the graphics card's memory (VRAM). It starts with what suits your computer; choose "any" to see everything.
+- **Better suggestion for large graphics cards.** A model that fits entirely in the card is now offered even when the computer itself has less memory.
+
 ### 0.3.11
 
 - **Made for networks with many computers.** GitHub limits how many times each internet connection may ask for update details, and an office with more than five computers could reach that limit. Pangloss now reads only the public page of the latest version, and asks for the details when there is something to download. It still checks every 5 minutes.
@@ -104,6 +110,12 @@
 
 ## Português
 
+### 0.3.12
+
+- **Mais modelos, até os maiores que cabem num PC.** A lista passou de 11 para 20, com novos do Google, da Meta (Muse), da OpenAI, da NVIDIA, da Mistral, da Alibaba, da Xiaomi e da Z.ai, inclusive para computador com 64, 96, 128 GB de memória ou mais. Cada um diz quem o faz.
+- **Filtro por memória.** Acima da lista você escolhe a memória do computador (RAM) e a da placa de vídeo (VRAM). Ela começa com o que serve para o seu computador; escolha "qualquer" para ver tudo.
+- **Sugestão melhor para placas de vídeo grandes.** Um modelo que cabe inteiro na placa agora é oferecido mesmo quando o computador tem menos memória.
+
 ### 0.3.11
 
 - **Pronto para redes com muitos computadores.** O GitHub limita quantas vezes cada conexão de internet pode pedir os dados de uma atualização, e um escritório com mais de cinco computadores podia chegar a esse limite. Agora o Pangloss lê só a página pública da última versão e pede os dados quando há o que baixar. Ele continua verificando a cada 5 minutos.
@@ -203,6 +215,12 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.12
+
+- **Mehr Modelle, bis zu den größten, die in einen PC passen.** Die Liste wuchs von 11 auf 20, mit neuen von Google, Meta (Muse), OpenAI, NVIDIA, Mistral, Alibaba, Xiaomi und Z.ai, auch für Computer mit 64, 96, 128 GB Arbeitsspeicher oder mehr. Bei jedem steht, von wem es ist.
+- **Filter nach Speicher.** Über der Liste wählen Sie den Arbeitsspeicher (RAM) und den Speicher der Grafikkarte (VRAM). Zuerst erscheint, was zu Ihrem Computer passt; mit "beliebig" sehen Sie alles.
+- **Besserer Vorschlag für große Grafikkarten.** Ein Modell, das ganz in die Grafikkarte passt, wird jetzt auch angeboten, wenn der Computer weniger Arbeitsspeicher hat.
 
 ### 0.3.11
 

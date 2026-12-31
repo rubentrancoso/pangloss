@@ -138,6 +138,11 @@ function Get-Maquina {
 # é quantos GB por segundo ele lê, dividido pelo tamanho. O Otimizar já mediu um modelo aqui: dele se tira a dos outros.
 $Fluente = 15   # tokens por segundo; o mesmo RAPIDO do otimizar.py
 function Get-Peso($Modelo) { if ($Modelo.por_vez) { [double]$Modelo.por_vez } else { [double]$Modelo.gb } }
+function Test-NaPlaca($Modelo, $Video) { $Modelo.gb * 1.15 -le $Video }   # inteiro na placa, com espaço para a conversa
+function Test-Cabe($Modelo, $Maquina) {
+    # Na memória do computador ou, com uma placa grande, quase todo nela: aí basta o computador ter 16 GB.
+    $Maquina.Ram + 1 -ge $Modelo.ram -or ($Maquina.Ram + 1 -ge 16 -and $Modelo.gb -and (Test-NaPlaca $Modelo $Maquina.Video))
+}
 function Get-Ritmo($Config, $Maquina, $Modelos) {
     $r = [pscustomobject]@{ Medidos = @{}; Placa = 0.0; Contas = 0.0 }
     $dividido = 0.0
@@ -163,7 +168,7 @@ function Get-Velocidade($Modelo, $Maquina, $Ritmo) {
     # Tokens por segundo: medidos, ou estimados a partir do que foi medido. Vazio se não há de onde tirar.
     if (-not $Ritmo) { return }
     if ($Ritmo.Medidos.ContainsKey($Modelo.id)) { return [pscustomobject]@{ Valor = $Ritmo.Medidos[$Modelo.id]; Medida = $true } }
-    if (-not $Ritmo.Contas -or -not $Modelo.ram -or $Maquina.Ram + 1 -lt $Modelo.ram) { return }
+    if (-not $Ritmo.Contas -or -not $Modelo.ram -or -not (Test-Cabe $Modelo $Maquina)) { return }
     $na = if ($Ritmo.Placa) { [math]::Min(1.0, [math]::Max(0, $Maquina.Video - 1.5) / ($Modelo.gb * 1.2 + 0.8)) } else { 0 }   # a conversa também ocupa a placa, e o Windows fica com uma parte
     $segundos = (Get-Peso $Modelo) * ($(if ($na) { $na / $Ritmo.Placa } else { 0 }) + (1 - $na) / $Ritmo.Contas)
     [pscustomobject]@{ Valor = 1 / $segundos; Medida = $false }
@@ -191,7 +196,7 @@ function Get-ModeloSugerido($Maquina, $Ritmo, $Modelos) {
         # Já medido: o mais capaz que cabe na memória e ainda responde com folga.
         foreach ($id in 'qwen3.8:27b', 'qwen4:35b-a3b', 'qwen3.5:9b', 'qwen3.5:4b') {
             $m = $Modelos | Where-Object id -eq $id
-            if ($Maquina.Ram + 1 -lt $m.ram -or ($id -eq 'qwen4:35b-a3b' -and $Maquina.Ram -lt 60)) { continue }
+            if (-not (Test-Cabe $m $Maquina) -or ($id -eq 'qwen4:35b-a3b' -and $Maquina.Ram -lt 60)) { continue }
             if ((Get-Velocidade $m $Maquina $Ritmo).Valor -ge $Fluente) { return $id }
         }
         return 'qwen3.5:2b'
@@ -209,13 +214,35 @@ function Get-Quantizado($Modelo) {
 
 function Get-Situacao($Modelo, $Maquina, $Sugerido, $Velocidade) {
     # Como o modelo fica neste computador: pela velocidade, se já houve medição aqui; senão, só pelo tamanho.
-    # "leve": usa só uma parte do modelo por vez e anda bem mesmo sem caber na placa. "basico": pequeno demais para recomendar.
+    # Quem lê até 4,5 GB por vez anda bem mesmo sem caber na placa. "basico": pequeno demais para recomendar.
     if ($Modelo.id -eq $Sugerido.id) { return 'melhor' }
-    if ($Maquina.Ram + 1 -lt $Modelo.ram) { return 'memoria' }
+    if (-not (Test-Cabe $Modelo $Maquina)) { return 'memoria' }
     if (-not $Modelo.gb) { return 'fora' }   # não é da nossa lista: nada a dizer sobre ele
     if ($Velocidade) { if ($Velocidade.Valor -lt $Fluente) { return 'lento' } }
-    elseif (-not ($Modelo.leve -or $Modelo.gb -le 4.5 -or $Modelo.gb + 1 -le $Maquina.Video)) { return 'lento' }
+    elseif (-not ((Get-Peso $Modelo) -le 4.5 -or $Modelo.gb + 1 -le $Maquina.Video)) { return 'lento' }
     if (-not $Modelo.basico -and $Modelo.gb -ge $Sugerido.gb / 3) { 'recomendado' } else { 'bem' }
+}
+
+# ---- Filtros da lista: quanta memória e que placa de vídeo a pessoa quer considerar
+# Cada caixa guarda no Tag o valor de cada linha: -1 é o deste computador, 0 é qualquer um.
+function Show-Filtros($Memoria, $Placa, $Maquina) {
+    # Escreve as opções na língua atual, sem mudar o que estava escolhido.
+    $daqui = @{ ram = $(if ($Maquina.Ram + 1 -ge 8) { -1 }); placa = $(if ($Maquina.Video -ge 2) { -1 }) }   # com menos que isso, a lista ficaria vazia
+    $valores = @{ ram = @($daqui.ram, 0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256); placa = @(0, $daqui.placa, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96) }
+    foreach ($p in @($Memoria, 'ram', $Maquina.Ram), @($Placa, 'placa', $Maquina.Video)) {
+        $caixa, $nome, $meu = $p
+        $qual = [math]::Max(0, $caixa.SelectedIndex)
+        $caixa.Tag = [int[]]@($valores.$nome | Where-Object { $null -ne $_ })
+        $caixa.Items.Clear()
+        foreach ($v in $caixa.Tag) { [void]$caixa.Items.Add($(switch ($v) { -1 { T "filtro.$nome.daqui" $meu } 0 { T "filtro.$nome.qualquer" } default { T "filtro.$nome" $v } })) }
+        $caixa.SelectedIndex = $qual
+    }
+}
+function Select-Modelos($Modelos, $Maquina, [int]$Memoria, [int]$Placa, [string]$Fica) {
+    # Com uma placa escolhida, só os que cabem inteiros nela. O modelo em uso ($Fica) aparece sempre.
+    $video = if ($Placa -lt 0) { $Maquina.Video } else { $Placa }
+    $pc = [pscustomobject]@{ Ram = $(if ($Memoria -lt 0) { $Maquina.Ram } else { $Memoria }); Video = $(if ($Placa) { $video } elseif ($Memoria -lt 0) { $Maquina.Video } else { 0 }) }
+    $Modelos | Where-Object { $_.id -eq $Fica -or ((-not $Memoria -or (Test-Cabe $_ $pc)) -and (-not $Placa -or (Test-NaPlaca $_ $video))) }
 }
 
 function Get-Contexto($Maquina) {

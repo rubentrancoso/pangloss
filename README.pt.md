@@ -36,19 +36,30 @@ Get-FileHash .\PanglossSetup.exe
 
 | Modelo | Baixa | Memória | Quantizado | Para quê |
 |---|---:|---:|---|---|
-| Qwen 3.5 0.8B | 1,3 GB | 8 GB | 8 bits | O menor. Para experimentar ou conversar; fraco para usar as funções. |
-| Qwen 3.5 2B | 2,7 GB | 8 GB | 8 bits | Computador simples. Conversa e textos curtos. |
-| Qwen 3.5 4B | 3,4 GB | 12 GB | 4 bits | Computador comum, sem placa de vídeo forte. |
+| Qwen 3.5 0.8B | 1,3 GB | 8 GB | 8 bits | Da Alibaba (China). O menor. Para experimentar ou conversar; fraco para usar as funções. |
+| Qwen 3.5 2B | 2,7 GB | 8 GB | 8 bits | Da Alibaba (China). Computador simples. Conversa e textos curtos. |
+| Qwen 3.5 4B | 3,4 GB | 12 GB | 4 bits | Da Alibaba (China). Computador comum, sem placa de vídeo forte. |
 | Gemma 4 E2B | 4,3 GB | 12 GB | 4 bits | Do Google. Leve, para computador comum. |
 | Gemma 4 E4B | 6,1 GB | 16 GB | 4 bits | Do Google. Mais capaz que o E2B; melhor com placa de vídeo de 8 GB. |
-| Qwen 3.5 9B | 6,6 GB | 16 GB | 4 bits | Bom equilíbrio com placa de vídeo de 8 GB. |
+| Qwen 3.5 9B | 6,6 GB | 16 GB | 4 bits | Da Alibaba (China). Bom equilíbrio com placa de vídeo de 8 GB. |
+| MiMo V2.6 9B | 6,6 GB | 16 GB | 4 bits | Da Xiaomi (China). Voltado a programação e tarefas em etapas; melhor com placa de vídeo de 8 GB. |
 | Gemma 4 12B | 7,2 GB | 16 GB | 4 bits | Do Google. Bom equilíbrio; mais rápido com placa de vídeo de 12 GB. |
-| GPT-OSS 20B | 13,8 GB | 24 GB | 4 bits | Da OpenAI. Forte; mais rápido com placa de vídeo de 16 GB. Só texto: não lê imagens. |
+| GPT-OSS 20B | 13,8 GB | 24 GB | 4 bits | Da OpenAI. Forte; mais rápido com placa de vídeo de 16 GB. |
 | Gemma 4 26B | 15,6 GB | 32 GB | 4 bits | Do Google. Forte; não depende tanto da placa de vídeo. |
-| Qwen 3.8 27B | 17,8 GB | 32 GB | 4 bits | Forte. Pede placa de vídeo de 24 GB para ser rápido. |
-| Qwen 4 35B | 37,0 GB | 48 GB | 4 bits | O mais capaz. Pede 48 GB de memória ou mais. |
+| Qwen 3.8 27B | 17,8 GB | 32 GB | 4 bits | Da Alibaba (China). Forte. Pede placa de vídeo de 24 GB para ser rápido. |
+| Gemma 4 31B | 18,9 GB | 32 GB | 4 bits | Do Google. Forte. Pede placa de vídeo de 24 GB para ser rápido. |
+| GLM 4.7 Flash | 19,0 GB | 32 GB | 4 bits | Da Z.ai (China). Forte em programação; não depende tanto da placa de vídeo. Só texto: não lê imagens. |
+| Muse Glimmer 1.5 30B | 19,2 GB | 32 GB | 4 bits | Da Meta. Forte. Pede placa de vídeo de 24 GB para ser rápido. |
+| Qwen 4 35B | 37,0 GB | 48 GB | 4 bits | Da Alibaba (China). Muito capaz; não depende tanto da placa de vídeo. |
+| Mistral 5 Nano 95B | 53,0 GB | 64 GB | 4 bits | Da Mistral (França), versão prévia. Muito capaz. Só texto. A licença tem condições para empresas muito grandes. |
+| GPT-OSS 120B | 65,4 GB | 96 GB | 4 bits | Da OpenAI. Muito capaz; não depende tanto da placa de vídeo. Só texto: não lê imagens. |
+| Qwen 3.5 122B | 81,4 GB | 128 GB | 4 bits | Da Alibaba (China). Muito capaz. Para computador com 128 GB de memória ou placa de vídeo de 96 GB. |
+| Nemotron 3.5 Super | 90,2 GB | 128 GB | 4 bits | Da NVIDIA. Muito capaz; feito para tarefas longas. Melhor com placa de vídeo grande. |
+| Qwen 3.8 Flash Next | 120,1 GB | 160 GB | 4 bits | Da Alibaba (China), versão prévia. O maior da lista. A licença tem condições para empresas muito grandes. |
 
 A coluna de memória é uma recomendação, não uma medição. O instalador mostra como cada modelo deve ficar no seu computador. Um modelo quantizado é comprimido para usar menos memória, com uma pequena perda de qualidade.
+
+A lista começa com os modelos que servem para o seu computador. Os dois filtros acima dela, um pela memória do computador (RAM) e outro pela memória da placa de vídeo (VRAM), mostram os de outro tamanho, ou todos. Os maiores são para computador com 96 GB de memória ou mais.
 
 ### Rápido ou pensado
 

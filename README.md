@@ -36,19 +36,30 @@ Get-FileHash .\PanglossSetup.exe
 
 | Model | Download | Memory | Quantized | Good for |
 |---|---:|---:|---|---|
-| Qwen 3.5 0.8B | 1.3 GB | 8 GB | 8 bits | The smallest. To try out or chat; weak at using the features. |
-| Qwen 3.5 2B | 2.7 GB | 8 GB | 8 bits | Simple computers. Chat and short texts. |
-| Qwen 3.5 4B | 3.4 GB | 12 GB | 4 bits | Ordinary computers without a strong graphics card. |
+| Qwen 3.5 0.8B | 1.3 GB | 8 GB | 8 bits | By Alibaba (China). The smallest. To try out or chat; weak at using the features. |
+| Qwen 3.5 2B | 2.7 GB | 8 GB | 8 bits | By Alibaba (China). Simple computers. Chat and short texts. |
+| Qwen 3.5 4B | 3.4 GB | 12 GB | 4 bits | By Alibaba (China). Ordinary computers without a strong graphics card. |
 | Gemma 4 E2B | 4.3 GB | 12 GB | 4 bits | By Google. Light, for ordinary computers. |
 | Gemma 4 E4B | 6.1 GB | 16 GB | 4 bits | By Google. More capable than E2B; better with an 8 GB graphics card. |
-| Qwen 3.5 9B | 6.6 GB | 16 GB | 4 bits | A good balance with an 8 GB graphics card. |
+| Qwen 3.5 9B | 6.6 GB | 16 GB | 4 bits | By Alibaba (China). A good balance with an 8 GB graphics card. |
+| MiMo V2.6 9B | 6.6 GB | 16 GB | 4 bits | By Xiaomi (China). Made for coding and step-by-step tasks; better with an 8 GB graphics card. |
 | Gemma 4 12B | 7.2 GB | 16 GB | 4 bits | By Google. A good balance; faster with a 12 GB graphics card. |
-| GPT-OSS 20B | 13.8 GB | 24 GB | 4 bits | By OpenAI. Strong; faster with a 16 GB graphics card. Text only: it does not read images. |
+| GPT-OSS 20B | 13.8 GB | 24 GB | 4 bits | By OpenAI. Strong; faster with a 16 GB graphics card. |
 | Gemma 4 26B | 15.6 GB | 32 GB | 4 bits | By Google. Strong; depends less on the graphics card. |
-| Qwen 3.8 27B | 17.8 GB | 32 GB | 4 bits | Strong. Needs a 24 GB graphics card to be fast. |
-| Qwen 4 35B | 37.0 GB | 48 GB | 4 bits | The most capable. Needs 48 GB of memory or more. |
+| Qwen 3.8 27B | 17.8 GB | 32 GB | 4 bits | By Alibaba (China). Strong. Needs a 24 GB graphics card to be fast. |
+| Gemma 4 31B | 18.9 GB | 32 GB | 4 bits | By Google. Strong. Needs a 24 GB graphics card to be fast. |
+| GLM 4.7 Flash | 19.0 GB | 32 GB | 4 bits | By Z.ai (China). Strong at coding; depends less on the graphics card. Text only: it does not read images. |
+| Muse Glimmer 1.5 30B | 19.2 GB | 32 GB | 4 bits | By Meta. Strong. Needs a 24 GB graphics card to be fast. |
+| Qwen 4 35B | 37.0 GB | 48 GB | 4 bits | By Alibaba (China). Very capable; depends less on the graphics card. |
+| Mistral 5 Nano 95B | 53.0 GB | 64 GB | 4 bits | By Mistral (France), preview version. Very capable. Text only. The license has conditions for very large companies. |
+| GPT-OSS 120B | 65.4 GB | 96 GB | 4 bits | By OpenAI. Very capable; depends less on the graphics card. Text only: it does not read images. |
+| Qwen 3.5 122B | 81.4 GB | 128 GB | 4 bits | By Alibaba (China). Very capable. For computers with 128 GB of memory or a 96 GB graphics card. |
+| Nemotron 3.5 Super | 90.2 GB | 128 GB | 4 bits | By NVIDIA. Very capable; made for long tasks. Better with a large graphics card. |
+| Qwen 3.8 Flash Next | 120.1 GB | 160 GB | 4 bits | By Alibaba (China), preview version. The largest on the list. The license has conditions for very large companies. |
 
 The memory column is a recommendation, not a measurement. The installer shows how each model should behave on your computer. A quantized model is compressed to use less memory, with a small loss of quality.
+
+The list starts with the models that suit your computer. The two filters above it, one for the computer's memory (RAM) and one for the graphics card's memory (VRAM), show the ones for another size, or all of them. The largest ones are meant for computers with 96 GB of memory or more.
 
 ### Fast or thinking
 

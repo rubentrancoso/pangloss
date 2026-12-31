@@ -36,19 +36,30 @@ Get-FileHash .\PanglossSetup.exe
 
 | Modell | Download | Arbeitsspeicher | Quantisiert | Wofür |
 |---|---:|---:|---|---|
-| Qwen 3.5 0.8B | 1,3 GB | 8 GB | 8 Bit | Das kleinste. Zum Ausprobieren oder Chatten; schwach bei den Funktionen. |
-| Qwen 3.5 2B | 2,7 GB | 8 GB | 8 Bit | Für einfache Computer. Gespräche und kurze Texte. |
-| Qwen 3.5 4B | 3,4 GB | 12 GB | 4 Bit | Für normale Computer ohne starke Grafikkarte. |
+| Qwen 3.5 0.8B | 1,3 GB | 8 GB | 8 Bit | Von Alibaba (China). Das kleinste. Zum Ausprobieren oder Chatten; schwach bei den Funktionen. |
+| Qwen 3.5 2B | 2,7 GB | 8 GB | 8 Bit | Von Alibaba (China). Für einfache Computer. Gespräche und kurze Texte. |
+| Qwen 3.5 4B | 3,4 GB | 12 GB | 4 Bit | Von Alibaba (China). Für normale Computer ohne starke Grafikkarte. |
 | Gemma 4 E2B | 4,3 GB | 12 GB | 4 Bit | Von Google. Leicht, für normale Computer. |
 | Gemma 4 E4B | 6,1 GB | 16 GB | 4 Bit | Von Google. Leistungsfähiger als E2B; besser mit einer Grafikkarte mit 8 GB. |
-| Qwen 3.5 9B | 6,6 GB | 16 GB | 4 Bit | Ein guter Mittelweg mit einer Grafikkarte mit 8 GB. |
+| Qwen 3.5 9B | 6,6 GB | 16 GB | 4 Bit | Von Alibaba (China). Ein guter Mittelweg mit einer Grafikkarte mit 8 GB. |
+| MiMo V2.6 9B | 6,6 GB | 16 GB | 4 Bit | Von Xiaomi (China). Für Programmierung und Aufgaben in mehreren Schritten; besser mit einer Grafikkarte mit 8 GB. |
 | Gemma 4 12B | 7,2 GB | 16 GB | 4 Bit | Von Google. Ein guter Mittelweg; schneller mit einer Grafikkarte mit 12 GB. |
-| GPT-OSS 20B | 13,8 GB | 24 GB | 4 Bit | Von OpenAI. Stark; schneller mit einer Grafikkarte mit 16 GB. Nur Text: liest keine Bilder. |
+| GPT-OSS 20B | 13,8 GB | 24 GB | 4 Bit | Von OpenAI. Stark; schneller mit einer Grafikkarte mit 16 GB. |
 | Gemma 4 26B | 15,6 GB | 32 GB | 4 Bit | Von Google. Stark; weniger auf die Grafikkarte angewiesen. |
-| Qwen 3.8 27B | 17,8 GB | 32 GB | 4 Bit | Stark. Braucht für gutes Tempo eine Grafikkarte mit 24 GB. |
-| Qwen 4 35B | 37,0 GB | 48 GB | 4 Bit | Das leistungsfähigste. Braucht mindestens 48 GB Arbeitsspeicher. |
+| Qwen 3.8 27B | 17,8 GB | 32 GB | 4 Bit | Von Alibaba (China). Stark. Braucht für gutes Tempo eine Grafikkarte mit 24 GB. |
+| Gemma 4 31B | 18,9 GB | 32 GB | 4 Bit | Von Google. Stark. Braucht für gutes Tempo eine Grafikkarte mit 24 GB. |
+| GLM 4.7 Flash | 19,0 GB | 32 GB | 4 Bit | Von Z.ai (China). Stark beim Programmieren; weniger auf die Grafikkarte angewiesen. Nur Text: liest keine Bilder. |
+| Muse Glimmer 1.5 30B | 19,2 GB | 32 GB | 4 Bit | Von Meta. Stark. Braucht für gutes Tempo eine Grafikkarte mit 24 GB. |
+| Qwen 4 35B | 37,0 GB | 48 GB | 4 Bit | Von Alibaba (China). Sehr leistungsfähig; weniger auf die Grafikkarte angewiesen. |
+| Mistral 5 Nano 95B | 53,0 GB | 64 GB | 4 Bit | Von Mistral (Frankreich), Vorabversion. Sehr leistungsfähig. Nur Text. Die Lizenz enthält Bedingungen für sehr große Unternehmen. |
+| GPT-OSS 120B | 65,4 GB | 96 GB | 4 Bit | Von OpenAI. Sehr leistungsfähig; weniger auf die Grafikkarte angewiesen. Nur Text: liest keine Bilder. |
+| Qwen 3.5 122B | 81,4 GB | 128 GB | 4 Bit | Von Alibaba (China). Sehr leistungsfähig. Für Computer mit 128 GB Arbeitsspeicher oder einer Grafikkarte mit 96 GB. |
+| Nemotron 3.5 Super | 90,2 GB | 128 GB | 4 Bit | Von NVIDIA. Sehr leistungsfähig; für lange Aufgaben gemacht. Besser mit einer großen Grafikkarte. |
+| Qwen 3.8 Flash Next | 120,1 GB | 160 GB | 4 Bit | Von Alibaba (China), Vorabversion. Das größte der Liste. Die Lizenz enthält Bedingungen für sehr große Unternehmen. |
 
 Die Angabe zum Arbeitsspeicher ist eine Empfehlung, keine Messung. Das Installationsprogramm zeigt, wie gut jedes Modell auf Ihrem Computer laufen dürfte. Ein quantisiertes Modell ist komprimiert und braucht weniger Speicher, bei etwas geringerer Qualität.
+
+Die Liste beginnt mit den Modellen, die zu Ihrem Computer passen. Die beiden Filter darüber, einer für den Arbeitsspeicher (RAM) und einer für den Speicher der Grafikkarte (VRAM), zeigen die Modelle für eine andere Größe oder alle. Die größten sind für Computer ab 96 GB Arbeitsspeicher gedacht.
 
 ### Schnell oder gründlich
 

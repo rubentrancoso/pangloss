@@ -23,7 +23,7 @@ The Python packages they need are listed, with exact versions, in `app/requisito
 
 ## Models
 
-The user chooses the model, and it is downloaded from the [Ollama library](https://ollama.com/library). Qwen, Gemma 4 and GPT-OSS are published under Apache 2.0. The license of each model is on its page in the library.
+The user chooses the model, and it is downloaded from the [Ollama library](https://ollama.com/library). Qwen 3.5, Qwen 3.8 27B, Qwen 4, Gemma 4, GPT-OSS and Muse Glimmer 1.5 are published under Apache 2.0; GLM 4.7 Flash and MiMo V2.6 under MIT; Nemotron 3.5 Super under OpenMDW 1.1. Two are preview versions with conditions for very large companies and for selling the model as a service: Mistral 5 Nano (Mistral 5 Ecosystem Open-Weight license) and Qwen 3.8 Flash Next (Qwen Community License). The license of each model is on its page in the library.
 
 ## Open WebUI branding
 

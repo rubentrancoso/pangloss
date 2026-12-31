@@ -29,21 +29,25 @@ $estado = Add-Peca Label @{ Text = (T 'painel.conferindo'); Location = '20,18'; 
 $conversar = Add-Peca Button @{ Text = (T 'painel.abrir'); Location = '20,52'; Size = '240,40' }
 $parar = Add-Peca Button @{ Text = (T 'botao.desligar'); Location = '270,52'; Size = '120,40' }
 $explica = Add-Peca Label @{ Text = (T 'painel.explica'); Location = '20,48'; Size = '500,54'; ForeColor = 'DimGray' }
-[void](Add-Peca Label @{ Text = (T 'painel.pode_usar'); Location = '20,108'; Size = '500,24' })
+[void](Add-Peca Label @{ Text = (T 'painel.pode_usar'); Location = '20,104'; Size = '500,24' })
 $caixas = @{}
-$y = 134
+$y = 130
 foreach ($f in $funcoes) {
     $caixas[$f] = Add-Peca CheckBox @{ Text = (T "funcao.$f"); Location = "24,$y"; Size = '360,24' }
-    [void](Add-Peca Label @{ Text = (T "funcao.$f.sobre"); Location = "42,$($y + 23)"; Size = '490,20'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) })
-    $y += 46
+    [void](Add-Peca Label @{ Text = (T "funcao.$f.sobre"); Location = "42,$($y + 22)"; Size = '490,16'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) })
+    $y += 40
 }
-$senha = Add-Peca Button @{ Text = (T 'painel.senha'); Location = "390,$(134 + 4 * 46 - 2)"; Size = '130,26' }
-$senha.BringToFront()
-[void](Add-Peca Label @{ Text = (T 'painel.modelo'); Location = '20,422'; Size = '64,24' })
-$combo = Add-Peca ComboBox @{ Location = '88,418'; Size = '432,28'; DropDownStyle = 'DropDownList' }
+$senha = Add-Peca Button @{ Text = (T 'painel.senha'); Location = "390,$(130 + 4 * 40 - 2)"; Size = '130,24' }
+[void](Add-Peca Label @{ Text = (T 'filtro.mostrar'); Location = '20,377'; Size = '66,24' })
+$memoria = Add-Peca ComboBox @{ Location = '88,373'; Size = '212,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14 }
+$video = Add-Peca ComboBox @{ Location = '308,373'; Size = '212,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14 }
+Show-Filtros $memoria $video $maquina
+foreach ($p in $memoria, $video) { $p.Add_SelectionChangeCommitted({ if ($modeloAtual) { Show-Modelos $vistos[$combo.SelectedIndex].id } }) }
+[void](Add-Peca Label @{ Text = (T 'painel.modelo'); Location = '20,410'; Size = '64,24' })
+$combo = Add-Peca ComboBox @{ Location = '88,406'; Size = '432,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 20 }
 # O que o modelo escolhido oferece e o que ele custa neste computador.
-$vale = Add-Peca Label @{ Location = '20,452'; Size = '500,22'; AutoEllipsis = $true }
-$custa = Add-Peca Label @{ Location = '20,474'; Size = '500,34'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
+$vale = Add-Peca Label @{ Location = '20,440'; Size = '500,22'; AutoEllipsis = $true }
+$custa = Add-Peca Label @{ Location = '20,461'; Size = '500,49'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
 $placa = Add-Peca Label @{ Location = '20,510'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
 $ritmo = Add-Peca Label @{ Location = '20,530'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = $placa.Font }
 $ajudar = Add-Peca CheckBox @{ Text = (T 'ajudar.caixa'); Location = '24,554'; Size = '366,24' }
@@ -62,7 +66,7 @@ function Show-Momento {
 }
 Show-Momento
 
-function Set-Livre([bool]$Sim) { foreach ($c in @($conversar, $parar, $aplicar, $combo, $senha, $tirar, $ajudar) + $caixas.Values) { $c.Enabled = $Sim } }
+function Set-Livre([bool]$Sim) { foreach ($c in @($conversar, $parar, $aplicar, $memoria, $video, $combo, $senha, $tirar, $ajudar) + $caixas.Values) { $c.Enabled = $Sim } }
 function Start-Tarefa([string[]]$Lista, [string]$Texto, [scriptblock]$Depois) {
     Set-Livre $false
     $fala.Text = $Texto
@@ -78,18 +82,23 @@ function Show-Config($c) {
     $script:modelos = @(Add-ModeloAtual $modelos $c.modelo)
     $script:medicao = Get-Ritmo $c $maquina $modelos
     $script:melhor = $modelos | Where-Object id -eq (Get-ModeloSugerido $maquina $medicao $modelos)
+    Show-Modelos $c.modelo
+}
+function Show-Modelos([string]$Id) {
+    # Só os que passam no filtro. Se ele escondeu o escolhido, volta para o modelo em uso, que aparece sempre.
+    $script:vistos = @(Select-Modelos $modelos $maquina $memoria.Tag[$memoria.SelectedIndex] $video.Tag[$video.SelectedIndex] $modeloAtual)
     $combo.BeginUpdate(); $combo.Items.Clear()
-    foreach ($m in $modelos) {
+    foreach ($m in $vistos) {
         $v = Get-Velocidade $m $maquina $medicao
         $s = Get-Situacao $m $maquina $melhor $v
         [void]$combo.Items.Add((@($m.nome, $(if ($s -ne 'fora') { T "aqui.$s" $m.ram }), (Format-Velocidade $v)) | Where-Object { $_ }) -join '  -  ')
     }
     $combo.EndUpdate()
-    $combo.SelectedIndex = [array]::IndexOf(@($modelos.id), $c.modelo)
+    $combo.SelectedIndex = [array]::IndexOf(@($vistos.id), $(if ($vistos.id -contains $Id) { $Id } else { $modeloAtual }))
 }
 function Show-Modelo {
     if ($combo.SelectedIndex -lt 0) { return }
-    $m = $modelos[$combo.SelectedIndex]
+    $m = $vistos[$combo.SelectedIndex]
     $v = Get-Velocidade $m $maquina $medicao
     $s = Get-Situacao $m $maquina $melhor $v
     $partes = @($(if ($s -ne 'fora') { T "aqui.$s" $m.ram }), $(if ($v) { T $(if ($v.Medida) { 'painel.medida' } else { 'painel.estimada' }) (Format-Velocidade $v) }))
@@ -191,7 +200,7 @@ $caixas.drive.Add_Click({
     $caixas.drive.Checked = $false
 })
 $aplicar.Add_Click({
-    $novo = @{ funcoes = @{}; modelo = $modelos[$combo.SelectedIndex].id; ajudar = $ajudar.Checked }
+    $novo = @{ funcoes = @{}; modelo = $vistos[$combo.SelectedIndex].id; ajudar = $ajudar.Checked }
     foreach ($f in $funcoes) { $novo.funcoes[$f] = $caixas[$f].Checked }
     if ($script:pastaDrive) { $novo.pasta_drive = $script:pastaDrive }
     $script:arquivoNovo = Join-Path $dados 'mudancas.json'
@@ -201,7 +210,7 @@ $aplicar.Add_Click({
     if ($novo.modelo -ne $atual.modelo) {
         Remove-Item -LiteralPath $andamento -ErrorAction SilentlyContinue
         Start-Tarefa @('baixar-modelo', $andamento, $novo.modelo) (T 'painel.preparando') {
-            Start-Tarefa @('otimizar', $modelos[$combo.SelectedIndex].id, '--se-precisar') (T 'painel.otimizando') { Save-Escolhas }
+            Start-Tarefa @('otimizar', $vistos[$combo.SelectedIndex].id, '--se-precisar') (T 'painel.otimizando') { Save-Escolhas }
         }
         $script:baixando = $true
     } else { Save-Escolhas }
