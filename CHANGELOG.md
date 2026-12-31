@@ -4,6 +4,14 @@
 
 ## English
 
+### 0.3.9
+
+- **Faster answers with some models.** Some models guess the next words and check them afterwards. When most guesses are wrong, this makes the answer slower. Pangloss now tests with and without guessing on your computer and uses the faster way in every chat.
+- **The measured speed is closer to a real chat.** The test used one repeated sentence, which is easy to guess and could show a speed far above the real one. Now it reads varied text and writes an explanation. Your number may go down without the computer being slower.
+- **Optimizing no longer cuts an answer.** If the AI is answering, Pangloss asks you to wait instead of restarting the engine.
+- **Slow disks no longer spoil the test.** The first reading of a large model can take more than two minutes. Pangloss now waits up to five, instead of dropping the most important test.
+- **After updating, Pangloss measures this computer again**, once. It takes a few minutes.
+
 ### 0.3.8
 
 - **Each computer appears once in the speed table.** Pangloss now sends a code made from the random number Windows creates when it is installed. The code is always the same on that computer, says nothing about who you are and cannot be turned back into that number. You see it in **Share** before sending.
@@ -88,6 +96,14 @@
 
 ## Português
 
+### 0.3.9
+
+- **Respostas mais rápidas em alguns modelos.** Alguns modelos adivinham as palavras seguintes e conferem depois. Quando erram muito, isso deixa a resposta mais lenta. O Pangloss agora testa com e sem adivinhação no seu computador e usa o jeito mais rápido em todas as conversas.
+- **A velocidade medida ficou mais perto da conversa real.** O teste usava uma frase repetida, fácil de adivinhar, e podia mostrar uma velocidade bem acima da real. Agora ele lê um texto variado e escreve uma explicação. O seu número pode cair sem o computador ter ficado mais lento.
+- **Otimizar não corta mais uma resposta.** Se a IA estiver respondendo, o Pangloss pede para esperar em vez de reiniciar o motor.
+- **Disco lento não estraga mais o teste.** A primeira leitura de um modelo grande pode passar de dois minutos. Agora o Pangloss espera até cinco, em vez de descartar a prova mais importante.
+- **Depois de atualizar, o Pangloss mede este computador outra vez**, uma única vez. Leva alguns minutos.
+
 ### 0.3.8
 
 - **Cada computador aparece uma vez na tabela de velocidades.** O Pangloss agora envia um código feito a partir do número que o Windows sorteia ao ser instalado. O código é sempre o mesmo naquele computador, não diz quem você é e não permite voltar a esse número. Você o vê em **Compartilhar** antes de enviar.
@@ -171,6 +187,14 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.9
+
+- **Schnellere Antworten bei einigen Modellen.** Einige Modelle raten die nächsten Wörter und prüfen sie danach. Liegen sie oft falsch, wird die Antwort langsamer. Pangloss testet jetzt auf Ihrem Computer mit und ohne Raten und nutzt in allen Chats den schnelleren Weg.
+- **Die gemessene Geschwindigkeit liegt näher am echten Chat.** Der Test nutzte einen wiederholten Satz, der leicht zu erraten ist, und konnte weit mehr anzeigen, als im Chat erreicht wird. Jetzt liest er abwechslungsreichen Text und schreibt eine Erklärung. Ihr Wert kann sinken, ohne dass der Computer langsamer geworden ist.
+- **Optimieren bricht keine Antwort mehr ab.** Wenn die KI gerade antwortet, bittet Pangloss Sie zu warten, statt die Engine neu zu starten.
+- **Langsame Festplatten verfälschen den Test nicht mehr.** Das erste Laden eines großen Modells kann länger als zwei Minuten dauern. Pangloss wartet jetzt bis zu fünf Minuten, statt den wichtigsten Test zu verwerfen.
+- **Nach dem Update misst Pangloss diesen Computer noch einmal**, ein einziges Mal. Das dauert einige Minuten.
 
 ### 0.3.8
 

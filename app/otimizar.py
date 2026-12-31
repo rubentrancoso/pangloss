@@ -7,9 +7,9 @@ import ctypes, http.client, json, os, random, re, subprocess, threading, time, u
 from ctypes import wintypes
 from pathlib import Path
 
-from textos import idioma, t
+from textos import TEXTOS, idioma, t
 
-REGRA = 1                      # aumentar quando a escolha mudar: quem já otimizou é otimizado de novo na atualização
+REGRA = 2                      # aumentar quando a escolha mudar: quem já otimizou é otimizado de novo na atualização
 NAO_COMECAR, POR_VEZ = 135, 45   # segundos: depois do primeiro, nenhum candidato novo; e o limite de cada medição
 MENOR_CONTEXTO, MAIOR_CONTEXTO = 16384, 65536
 SOBRA = 512                    # MiB livres na placa, para a tela e os outros programas
@@ -17,7 +17,12 @@ GANHO = 1.1                    # só troca por algo ao menos 10% mais rápido: m
 RAPIDO = 15                    # tokens por segundo a partir dos quais não vale a pena procurar outro modo
 DE_VERDADE = re.compile('NVIDIA|AMD|Radeon|Intel|Qualcomm|Adreno', re.I)   # a tela remota e as virtuais também se registram como placa
 SEM_JANELA = 0x08000000
-FRASE = 'The harbour master wrote down the name of every ship, the weather and the cargo it carried that morning. '   # uns 21 tokens
+# A medição lê frases de verdade (as da própria tela) e pede uma explicação, como numa conversa. Texto repetido engana: alguns modelos
+# adivinham as palavras seguintes, acertam tudo o que se repete e parecem muito mais rápidos do que são.
+LETRAS = 4.5                   # por token, em média: só para escolher o tamanho do teste
+LEITURA = ' '.join(x['en'] for x in TEXTOS.values())
+PEDIDO = '\n\nThe notes above come from a computer program; you do not need them. Now explain to a curious teenager, in several paragraphs, {}.'
+ASSUNTOS = ('how a bakery turns flour into bread', 'why the sea has tides', 'how a city keeps its water clean', 'why old bridges needed arches')
 
 
 # ---- O computador
@@ -151,9 +156,15 @@ def variaveis(v, folga=None):
         env['LLAMA_ARG_THREADS'] = str(v['nucleos'])
     if v.get('memoria'):
         env['OLLAMA_KV_CACHE_TYPE'] = v['memoria']
+    # O 'rascunho' não está aqui: é uma opção de cada pedido, não do motor.
     env.update({'processador': {'OLLAMA_LLM_LIBRARY': 'cpu'}, 'vulkan': {'CUDA_VISIBLE_DEVICES': '-1'},
                 'integrada': {'OLLAMA_IGPU_ENABLE': '1'}}.get(v.get('modo'), {}))
     return env
+
+
+def opcoes(v):
+    """Os ajustes que vão em cada pedido. Têm de ser iguais em todos: quando mudam, o motor carrega o modelo outra vez."""
+    return {'draft_num_predict': v['rascunho']} if 'rascunho' in v else {}
 
 
 def folga(s):
@@ -169,9 +180,11 @@ def folga(s):
 
 # ---- A medição
 
-def gerar(pedir, modelo, frases, respostas, prazo):
+def gerar(pedir, modelo, leitura, respostas, prazo):
     """Um pedido cronometrado; `pedir(corpo, prazo)` fala com o motor. Se passar do prazo, vale o que deu para ver até ali."""
-    corpo = {'model': modelo, 'prompt': f'{random.random()} ' + FRASE * frases, 'raw': True, 'options': {'num_predict': respostas, 'temperature': 0}}
+    # O número no começo impede o motor de aproveitar a leitura do teste anterior.
+    texto = f'{random.random()} ' + LEITURA[:int(leitura * LETRAS)] + PEDIDO.format(random.choice(ASSUNTOS))
+    corpo = {'model': modelo, 'prompt': texto, 'options': {'num_predict': respostas}}
     inicio, primeiro, quantos = time.monotonic(), None, 0
     try:
         with pedir(corpo, prazo) as r:
@@ -191,7 +204,7 @@ def gerar(pedir, modelo, frases, respostas, prazo):
         pass
     if quantos < 3:
         raise TimeoutError(f'no answer in {prazo:.0f} s')
-    return {'espera': 0, 'leitura': frases * 21 / (primeiro - inicio), 'resposta': (quantos - 1) / (time.monotonic() - primeiro)}
+    return {'espera': 0, 'leitura': len(texto) / LETRAS / (primeiro - inicio), 'resposta': (quantos - 1) / (time.monotonic() - primeiro)}
 
 
 def medir(pedir, modelo, tamanho=None, prazo=POR_VEZ):
@@ -200,8 +213,8 @@ def medir(pedir, modelo, tamanho=None, prazo=POR_VEZ):
     with pedir({'model': modelo}, prazo) as r:   # à parte: o que demora por causa do disco não conta como lentidão da resposta
         r.read()
     carga = time.monotonic() - inicio
-    antes = gerar(pedir, modelo, 3, 8, POR_VEZ)
-    tamanho = tamanho or (int(min(57, max(3, antes['leitura'] * 4 / 21))), int(min(96, max(16, antes['resposta'] * 5))))
+    antes = gerar(pedir, modelo, 60, 8, POR_VEZ)
+    tamanho = tamanho or (int(min(1200, max(60, antes['leitura'] * 4))), int(min(128, max(16, antes['resposta'] * 5))))
     visto, chega = [], threading.Event()
 
     def olhar():
@@ -236,10 +249,8 @@ def nota(m):
 def rodar(s, c, estado):
     """Prova os candidatos, do mais simples ao mais específico, e devolve o que guardar. Leva de meio minuto a uns três minutos."""
     modelo, comum, inicio = c['modelo'], c['contexto'], time.monotonic()
-    def motor(corpo, prazo):
-        return s.gerar(c, corpo, prazo)
     marca = {'regra': REGRA, 'assinatura': assinatura(), 'motor': s.versao_motor(), 'comum': comum}
-    provas, tamanho, melhor, limite = [], None, None, MENOR_CONTEXTO
+    provas, tamanho, melhor, limite, base = [], None, None, MENOR_CONTEXTO, {}
     s.parar_um('ollama', estado)
     antes = nvidia()   # a placa sem o nosso modelo
 
@@ -250,7 +261,7 @@ def rodar(s, c, estado):
         teste = {**c, 'otimizado': {modelo: {**marca, 'ajustes': ajustes, 'contexto': contexto}}}
         try:
             s.iniciar_um('ollama', teste, estado)
-            m = medir(motor, modelo, tamanho, POR_VEZ if provas else 120)   # a primeira vez ainda lê o modelo do disco
+            m = medir(lambda corpo, prazo: s.gerar(teste, corpo, prazo), modelo, tamanho, POR_VEZ if provas else 300)   # a primeira vez ainda lê o modelo do disco
             tamanho = tamanho or m['tamanho']
             m.update(nome=nome, ajustes=ajustes, contexto=contexto, parte=s.carregado(c)[1])
             if len(provas) < 2:
@@ -267,7 +278,7 @@ def rodar(s, c, estado):
 
     def tentar(nome, ajustes, contexto=None, ganho=GANHO):
         nonlocal melhor
-        m = provar(nome, ajustes, contexto or comum)
+        m = provar(nome, {**base, **ajustes}, contexto or comum)
         if m and (melhor is None or nota(melhor) > nota(m) * ganho):
             melhor = m
 
@@ -286,6 +297,10 @@ def rodar(s, c, estado):
         s.parar_um('ollama', estado)
         tentar('retry', {})
         vistas = s.placas()
+    if s.adivinha(c):
+        # O modelo adivinha as palavras seguintes e confere depois. Errando muito, perde tempo: o que vencer aqui vale para as outras provas.
+        tentar('nodraft', {'rascunho': 0})
+        base = melhor['ajustes'] if melhor else {}
     cuda = len(vistas) == 1 and vistas[0]['tipo'].upper() == 'CUDA'
     if cuda and antes and (lento() or megas(vistas[0]['livre']) - antes['memory.free'] > 500):
         tentar('fit', {'folga': 'medida'})

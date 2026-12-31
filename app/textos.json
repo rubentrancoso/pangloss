@@ -263,6 +263,7 @@
 "placa.curta.pronta": {"pt": "Placa de vídeo: em repouso", "en": "Graphics card: resting", "de": "Grafikkarte: im Ruhezustand"},
 "placa.curta.sem_uso": {"pt": "Placa de vídeo: sem uso", "en": "Graphics card: not in use", "de": "Grafikkarte: ungenutzt"},
 "placa.curta.nenhuma": {"pt": "Placa de vídeo: nenhuma", "en": "Graphics card: none", "de": "Grafikkarte: keine"},
+"otim.respondendo": {"pt": "A IA está respondendo agora, e otimizar cortaria a resposta. Espere ela terminar e tente de novo.", "en": "The AI is answering right now, and optimizing would cut the answer off. Wait until it finishes and try again.", "de": "Die KI antwortet gerade, und das Optimieren würde die Antwort abbrechen. Warten Sie, bis sie fertig ist, und versuchen Sie es erneut."},
 "otim.falhou": {"pt": "Não consegui medir o modelo neste computador. Nada foi mudado.", "en": "The model could not be measured on this computer. Nothing was changed.", "de": "Das Modell konnte auf diesem Computer nicht gemessen werden. Es wurde nichts geändert."},
 "otim.velocidade": {"pt": "Velocidade medida: {0} tokens por segundo, {1}.", "en": "Measured speed: {0} tokens per second, {1}.", "de": "Gemessene Geschwindigkeit: {0} Tokens pro Sekunde, {1}."},
 "otim.onde.placa": {"pt": "com o modelo inteiro na placa de vídeo", "en": "with the whole model on the graphics card", "de": "mit dem ganzen Modell auf der Grafikkarte"},

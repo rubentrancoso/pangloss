@@ -257,9 +257,9 @@ def vivo(info):
 
 
 def ajustes(nome, c):
-    """O que obriga a reiniciar: ligado com outra otimização, o motor precisa dela; e a conversa, do contexto dela."""
+    """O que obriga a reiniciar: ligado com outra otimização, o motor precisa dela; e a conversa, do contexto e do rascunho dela."""
     vale = otimizar.em_vigor(c)
-    return vale if nome == 'ollama' else vale['contexto'] if nome == 'webui' else None
+    return vale if nome == 'ollama' else [vale['contexto'], vale.get('rascunho')] if nome == 'webui' else None
 
 
 def iniciar_um(nome, c, estado):
@@ -396,17 +396,19 @@ def cadastrar_modelos(c):
         nome, sobre = f.get('nome', m), meta['description']
         if modo:
             nome, sobre = f'{nome} · {t("modo." + modo)}', t('modo.' + modo + '.sobre') + ' ' + sobre
+        # O que a otimização deste modelo decidiu para cada pedido. Vai em custom_params, o lugar da página para opções que ela não conhece.
+        extra = otimizar.opcoes(otimizar.em_vigor({**c, 'modelo': m}))
+        proprios = {**params, 'custom_params': extra} if extra else params
         # O modo padrão usa o próprio nome do modelo: as conversas antigas continuam nele. Os outros apontam para o mesmo
         # modelo, então trocar de modo não baixa nem carrega nada de novo.
         return (m if padrao else f'{m}-{modo}', DONO, None if padrao else m, nome,
-                json.dumps(params if padrao else {**params, 'think': valor}),
+                json.dumps(proprios if padrao else {**proprios, 'think': valor}),
                 json.dumps({**meta, 'description': f'{sobre}. {t("modelo.repouso")}', 'capabilities': recursos}), agora, agora)
 
     def linhas(m):
         raciocinio = None
         with contextlib.suppress(OSError, ValueError):   # sem a resposta, o modelo aparece uma vez só, como sempre
-            with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/show', {'model': m}, espera=30) as r:
-                raciocinio = json.load(r).get('thinking')
+            raciocinio = ficha_motor(c, m).get('thinking')
         lista = perfil.modos(raciocinio)
         if not any(padrao for _, _, padrao in lista):
             return [linha(m)]
@@ -447,13 +449,51 @@ def carregado(c):
 
 
 def gerar(c, corpo, espera):
+    if corpo['model'] == c['modelo'] and (extra := otimizar.opcoes(otimizar.em_vigor(c))):
+        corpo = {**corpo, 'options': {**corpo.get('options', {}), **extra}}
     return pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/generate', corpo, espera)
+
+
+def ficha_motor(c, modelo):
+    with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/show', {'model': modelo}, 30) as r:
+        return json.load(r)
 
 
 def limite_modelo(c):
     """O maior contexto que o modelo aceita."""
-    with pedir(f'http://127.0.0.1:{c["portas"]["ollama"]}/api/show', {'model': c['modelo']}, 30) as r:
-        return max([v for k, v in json.load(r).get('model_info', {}).items() if k.endswith('.context_length')] or [0])
+    return max([v for k, v in ficha_motor(c, c['modelo']).get('model_info', {}).items() if k.endswith('.context_length')] or [0])
+
+
+def adivinha(c):
+    """O modelo vem com a adivinhação das palavras seguintes ligada?"""
+    with contextlib.suppress(OSError, ValueError):
+        return bool(re.search(r'(?m)^draft_num_predict\s+[1-9]', ficha_motor(c, c['modelo']).get('parameters') or ''))
+    return False
+
+
+ANDANDO = re.compile(r'^(slot +(launch_slot_|print_timing|operator\(\)|create_check|init_sampler)|srv +load_model)')
+ACABOU = re.compile(r'^(slot +release|srv .*all slots are idle|\[GIN\].*POST +"/api/(chat|generate)")')
+
+
+def respondendo(c, estado):
+    """O motor está no meio de uma resposta? Quem conta é o registro dele: não há outra forma de perguntar."""
+    if not vivo(estado.get('ollama')):
+        return False   # um registro antigo pode ter parado no meio
+    for linha in reversed(final('ollama.log', 400)):
+        if ACABOU.match(linha):
+            return False
+        if ANDANDO.match(linha):
+            return True
+    return False
+
+
+def esperar_vez(c, estado):
+    """Otimizar reinicia o motor e cortaria a resposta. Olha algumas vezes: entre um passo e outro com ferramentas há uma pausa curta."""
+    for vez in range(4 if vivo(estado.get('ollama')) else 0):
+        if vez:
+            time.sleep(2)
+        if respondendo(c, estado):
+            raise Falha(t('otim.respondendo'))
 
 
 def ignorou_integrada():
@@ -471,6 +511,7 @@ def otimizar_tudo(c, estado, modelo, se_precisar):
     alvo = {**c, 'modelo': modelo}
     if se_precisar and not otimizar.precisa(alvo, versao_motor()):
         return
+    esperar_vez(c, estado)
     try:
         c.setdefault('otimizado', {})[modelo] = otimizar.rodar(sys.modules[__name__], alvo, estado)
         gravar(CONFIG, c)
