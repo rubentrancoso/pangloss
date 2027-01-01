@@ -502,6 +502,16 @@ def cadastrar_modelos(c):
             'insert or ignore into model (id, user_id, base_model_id, name, params, meta, is_active, updated_at, created_at) '
             'values (?, ?, ?, ?, ?, ?, 1, ?, ?)',
             [x for m in modelos for x in linhas(m)])
+        # A chave "Pesquisa aprofundada" do menu + da conversa. Sem a busca ligada ela não teria o que fazer.
+        banco.execute('delete from function where user_id=?', (DONO,))
+        if c['funcoes'].get('busca'):
+            codigo = (APP / 'pesquisa.py').read_text(encoding='utf-8').replace(
+                "INSTRUCOES = ''", 'INSTRUCOES = ' + repr(t('pesquisa.instrucoes')), 1)
+            banco.execute(
+                'insert or ignore into function (id, user_id, name, type, content, meta, is_active, is_global, updated_at, created_at) '
+                'values (?, ?, ?, ?, ?, ?, 1, 1, ?, ?)',
+                ('pangloss_pesquisa', DONO, t('pesquisa.nome'), 'filter', codigo,
+                 json.dumps({'description': t('pesquisa.sobre'), 'manifest': {}}), agora, agora))
 
 
 def placas():

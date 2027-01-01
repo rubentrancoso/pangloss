@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.19
+
+- **Deep research, in the + menu of the conversation.** Turn it on and send a subject: the AI splits it into questions, searches in more than one language, reads several pages and delivers a report with its sources. It takes several minutes and works better in the Thinking mode. It appears when Internet search is turned on.
+
 ### 0.3.18
 
 - **Better internet search.** Each search now brings six results instead of three, without the broken links that some engines returned. The screen also says which engines are used: several public ones, not only DuckDuckGo.
@@ -134,6 +138,10 @@
 
 ## Português
 
+### 0.3.19
+
+- **Pesquisa aprofundada, no menu + da conversa.** Ligue a chave e mande um assunto: a IA divide em perguntas, pesquisa em mais de um idioma, lê várias páginas e entrega um relatório com as fontes. Leva vários minutos e funciona melhor no modo Pensado. Aparece quando a Busca na internet está ligada.
+
 ### 0.3.18
 
 - **Busca na internet melhor.** Cada busca agora traz seis resultados em vez de três, sem os links quebrados que alguns buscadores devolviam. A tela também diz quais buscadores são usados: vários públicos, não só o DuckDuckGo.
@@ -263,6 +271,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.19
+
+- **Gründliche Recherche im Menü + des Gesprächs.** Einschalten und ein Thema senden: Die KI teilt es in Fragen auf, sucht in mehr als einer Sprache, liest mehrere Seiten und liefert einen Bericht mit Quellen. Das dauert mehrere Minuten und klappt besser im Modus Gründlich. Erscheint, wenn die Internetsuche eingeschaltet ist.
 
 ### 0.3.18
 
