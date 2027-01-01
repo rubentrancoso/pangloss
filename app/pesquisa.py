@@ -1,6 +1,7 @@
 # A chave "Pesquisa aprofundada" do menu + da conversa. Não roda sozinho: o servicos.py grava este texto no cadastro
 # de funções do Open WebUI, que o executa a cada mensagem enviada com a chave ligada.
 INSTRUCOES = ''   # o servicos.py preenche, no idioma da instalação
+NOME = ''
 
 
 class Filter:
@@ -11,7 +12,9 @@ class Filter:
             "stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h10M4 10h6M4 15h5'/%3E%3Ccircle cx='15' cy='14' r='4.5'/%3E"
             "%3Cpath d='m18.3 17.3 3 3'/%3E%3C/svg%3E")
 
-    def inlet(self, body):
+    async def inlet(self, body, __event_emitter__=None):
+        if __event_emitter__:   # a linha acima da resposta, que fica guardada na conversa
+            await __event_emitter__({'type': 'status', 'data': {'description': NOME, 'done': True}})
         # Pesquisar exige a busca: liga junto, mesmo que a outra chave esteja desligada.
         body['features'] = {**(body.get('features') or {}), 'web_search': True}
         mensagens = body.setdefault('messages', [])

@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.20
+
+- **You can now see when Deep research is on.** A blue badge with its name appears in the message box while the switch is on; click it to open the menu and turn it off. The answer also shows a line saying it was made with Deep research.
+
 ### 0.3.19
 
 - **Deep research, in the + menu of the conversation.** Turn it on and send a subject: the AI splits it into questions, searches in more than one language, reads several pages and delivers a report with its sources. It takes several minutes and works better in the Thinking mode. It appears when Internet search is turned on.
@@ -138,6 +142,10 @@
 
 ## Português
 
+### 0.3.20
+
+- **Agora dá para ver quando a Pesquisa aprofundada está ligada.** Um selo azul com o nome dela aparece na caixa de texto enquanto a chave estiver ligada; clique nele para abrir o menu e desligar. A resposta também mostra uma linha avisando que foi feita com a Pesquisa aprofundada.
+
 ### 0.3.19
 
 - **Pesquisa aprofundada, no menu + da conversa.** Ligue a chave e mande um assunto: a IA divide em perguntas, pesquisa em mais de um idioma, lê várias páginas e entrega um relatório com as fontes. Leva vários minutos e funciona melhor no modo Pensado. Aparece quando a Busca na internet está ligada.
@@ -271,6 +279,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.20
+
+- **Jetzt ist zu sehen, wann die Gründliche Recherche eingeschaltet ist.** Solange der Schalter an ist, erscheint im Eingabefeld ein blaues Feld mit dem Namen; ein Klick darauf öffnet das Menü zum Ausschalten. Auch die Antwort zeigt eine Zeile, dass sie mit der Gründlichen Recherche erstellt wurde.
 
 ### 0.3.19
 

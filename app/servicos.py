@@ -20,6 +20,7 @@ MEDIDA = DADOS / 'medida.json'   # a última medição pedida depois da otimiza�
 LIGADO = DADOS / 'ligado.json'
 sys.path.insert(0, str(APP))
 import otimizar  # noqa: E402
+import pesquisa  # noqa: E402
 import perfil  # noqa: E402
 from textos import LINGUAS, TEXTOS, idioma, t  # noqa: E402
 
@@ -455,9 +456,22 @@ def vigiar():
             with contextlib.suppress(OSError):   # o registro da queda, que o novo início apagaria
                 shutil.copyfile(REGISTRO / (nome + '.log'), REGISTRO / (nome + '-caiu.log'))
             iniciar_um(nome, c, estado)
+            if nome == 'webui':
+                gravar_selo(c)
             anotar('religado: ' + nome)
             print(nome)
     return 0
+
+
+def gravar_selo(c):
+    """O aviso, na caixa de mensagem, de que a pesquisa aprofundada está ligada. O Open WebUI refaz o loader.js vazio a cada subida."""
+    texto = ''
+    if c['funcoes'].get('busca'):
+        valores = {'NOME': t('pesquisa.nome'), 'SOBRE': t('pesquisa.sobre'), 'ICONE': pesquisa.Filter().icon, 'FILTRO': 'pangloss_pesquisa'}
+        texto = (APP / 'selo.js').read_text(encoding='utf-8')
+        for nome, valor in valores.items():
+            texto = texto.replace(f"{nome} = ''", f'{nome} = {json.dumps(valor)}', 1)
+    (DADOS / 'openwebui-estatico' / 'loader.js').write_text(texto, encoding='utf-8')
 
 
 def cadastrar_modelos(c):
@@ -496,6 +510,7 @@ def cadastrar_modelos(c):
         return [linha(m, *modo) for modo in lista]
 
     agora = int(time.time())
+    gravar_selo(c)
     with contextlib.closing(sqlite3.connect(DADOS / 'openwebui' / 'webui.db', timeout=15)) as banco, banco:
         banco.execute('delete from model where user_id=?', (DONO,))
         banco.executemany(
@@ -506,7 +521,8 @@ def cadastrar_modelos(c):
         banco.execute('delete from function where user_id=?', (DONO,))
         if c['funcoes'].get('busca'):
             codigo = (APP / 'pesquisa.py').read_text(encoding='utf-8').replace(
-                "INSTRUCOES = ''", 'INSTRUCOES = ' + repr(t('pesquisa.instrucoes')), 1)
+                "INSTRUCOES = ''", 'INSTRUCOES = ' + repr(t('pesquisa.instrucoes')), 1).replace(
+                "NOME = ''", 'NOME = ' + repr(t('pesquisa.nome')), 1)
             banco.execute(
                 'insert or ignore into function (id, user_id, name, type, content, meta, is_active, is_global, updated_at, created_at) '
                 'values (?, ?, ?, ?, ?, ?, 1, 1, ?, ?)',
