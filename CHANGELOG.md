@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.18
+
+- **Better internet search.** Each search now brings six results instead of three, without the broken links that some engines returned. The screen also says which engines are used: several public ones, not only DuckDuckGo.
+
 ### 0.3.17
 
 - **Experimental: choose the voice recognition by language.** A new tab, Voice (experimental), turns on TinyASR, the recognition made for Telegram, and downloads only the languages you tick. Speak one language per recording. It does not cover every language, so it comes turned off, and the normal recognition stays the default. Your voice does not leave the computer.
@@ -130,6 +134,10 @@
 
 ## Português
 
+### 0.3.18
+
+- **Busca na internet melhor.** Cada busca agora traz seis resultados em vez de três, sem os links quebrados que alguns buscadores devolviam. A tela também diz quais buscadores são usados: vários públicos, não só o DuckDuckGo.
+
 ### 0.3.17
 
 - **Experimental: escolher o reconhecimento de voz por língua.** Uma aba nova, Voz (experimental), liga o TinyASR, o reconhecimento feito para o Telegram, e baixa só as línguas que você marcar. Fale uma língua por gravação. Ele não atende todas as línguas; por isso vem desligado, e o reconhecimento normal continua sendo o padrão. Sua voz não sai do computador.
@@ -255,6 +263,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.18
+
+- **Bessere Internetsuche.** Jede Suche liefert jetzt sechs statt drei Ergebnisse, ohne die defekten Links, die einige Suchmaschinen zurückgaben. Der Bildschirm nennt außerdem die verwendeten Suchmaschinen: mehrere öffentliche, nicht nur DuckDuckGo.
 
 ### 0.3.17
 

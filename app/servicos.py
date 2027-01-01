@@ -264,7 +264,10 @@ def ambiente_webui(c):
         TOOL_SERVER_CONNECTIONS=json.dumps(perfil.conexoes(f, p)), TOOL_OUTPUT_MAX_CHARS='12000',
         # Mudou a escolha de funções: a página que estiver aberta percebe e se recarrega sozinha.
         DEPLOYMENT_ID=hashlib.sha256(json.dumps([f, c['modelo']], sort_keys=True).encode()).hexdigest()[:12],
-        ENABLE_WEB_SEARCH=str(f['busca']), WEB_SEARCH_ENGINE='duckduckgo', WEB_SEARCH_RESULT_COUNT='3',
+        ENABLE_WEB_SEARCH=str(f['busca']), WEB_SEARCH_ENGINE='duckduckgo', WEB_SEARCH_RESULT_COUNT='6',
+        # O nome 'duckduckgo' é o da biblioteca ddgs, que pergunta a vários buscadores. Fora da lista: brave e startpage,
+        # que nesta versão devolvem endereços quebrados. Sem o yandex, parte das buscas volta vazia.
+        DDGS_BACKEND='duckduckgo,google,mojeek,yahoo,yandex,wikipedia',
         ENABLE_CONTEXT_COMPACTION='True', CONTEXT_COMPACTION_TOKEN_THRESHOLD=str(int(otimizar.em_vigor(c)['contexto'] * .7)),
         ENABLE_TOOL_PERMISSIONS='True', ENABLE_TOOL_PERMISSIONS_AUTO='True', TOOL_PERMISSIONS_AUTO_ENGINE='decisions',
         TOOL_PERMISSIONS_AUTO_DECISIONS_API_BASE_URL=f'http://127.0.0.1:{p["autorizador"]}',

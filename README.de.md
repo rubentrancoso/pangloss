@@ -100,7 +100,7 @@ Anfangs ist alles ausgeschaltet. Sie schalten nur ein, was Sie möchten, und kö
 
 | Funktion | Was sie macht | Was Sie tun müssen | Fragt im Chat um Erlaubnis? |
 |---|---|---|---|
-| Internetsuche | Sucht mit DuckDuckGo und liest die Seiten | Nichts | Nein |
+| Internetsuche | Sucht mit mehreren öffentlichen Suchmaschinen (Yahoo, Yandex, DuckDuckGo und andere) und liest die Seiten | Nichts | Nein |
 | Browser | Öffnet und bedient Websites in einem eigenen Fenster, ohne Ihre Konten | Nichts (nutzt Ihr Chrome oder Edge) | Nein |
 | Dateien | Liest, erstellt, ändert und löscht Dateien in allen Ordnern, auf die Sie Zugriff haben | Nichts | Ja |
 | Google Drive | Arbeitet in Ihrem Google-Drive-Ordner | [Google Drive für den Desktop](https://www.google.com/drive/download/) installiert haben | Ja |

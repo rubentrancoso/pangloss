@@ -144,7 +144,7 @@
 "desinstalar.guardado": {"pt": "O Pangloss foi desinstalado.\n\nSuas configurações e conversas ficaram guardadas em:\n{0}\n\nPara voltar, abra o instalador: ele encontra essa pasta sozinho.", "en": "Pangloss was uninstalled.\n\nYour settings and conversations were kept in:\n{0}\n\nTo come back, open the installer: it finds this folder by itself.", "de": "Pangloss wurde deinstalliert.\n\nIhre Einstellungen und Unterhaltungen bleiben erhalten in:\n{0}\n\nWenn Sie zurückkommen möchten, öffnen Sie das Installationsprogramm: Es findet diesen Ordner von selbst."},
 
 "funcao.busca": {"pt": "Busca na internet", "en": "Internet search", "de": "Internetsuche"},
-"funcao.busca.sobre": {"pt": "Pesquisa no DuckDuckGo. Tem botão próprio na conversa, fora da lista de ferramentas.", "en": "Searches DuckDuckGo. Has its own switch in the chat, outside the Tools list.", "de": "Sucht mit DuckDuckGo. Hat im Chat einen eigenen Schalter, nicht in der Werkzeugliste."},
+"funcao.busca.sobre": {"pt": "Usa vários buscadores (Yahoo, Yandex e outros). Tem botão próprio na conversa.", "en": "Uses several engines (Yahoo, Yandex and others). Has its own switch in the chat.", "de": "Nutzt mehrere Suchdienste (Yahoo, Yandex u. a.). Eigener Schalter im Chat."},
 "funcao.navegador": {"pt": "Navegador", "en": "Browser", "de": "Browser"},
 "funcao.navegador.sobre": {"pt": "Abre e clica em sites numa janela separada, sem as suas contas.", "en": "Opens and clicks on websites in a separate window, without your accounts.", "de": "Öffnet und bedient Websites in einem eigenen Fenster, ohne Ihre Konten."},
 "funcao.arquivos": {"pt": "Arquivos", "en": "Files", "de": "Dateien"},

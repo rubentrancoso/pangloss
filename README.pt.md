@@ -100,7 +100,7 @@ Todas vêm desligadas. Você liga só o que quiser e pode mudar depois, no ícon
 
 | Função | O que faz | O que falta fazer | Pede autorização na conversa? |
 |---|---|---|---|
-| Busca na internet | Pesquisa no DuckDuckGo e lê as páginas | Nada | Não |
+| Busca na internet | Pesquisa em vários buscadores públicos (Yahoo, Yandex, DuckDuckGo e outros) e lê as páginas | Nada | Não |
 | Navegador | Abre e clica em sites numa janela separada, sem as suas contas | Nada (usa o seu Chrome ou Edge) | Não |
 | Arquivos | Lê, cria, muda e apaga arquivos em qualquer pasta que você acessa | Nada | Sim |
 | Google Drive | Trabalha na sua pasta do Google Drive | Ter o [Google Drive para computador](https://www.google.com/drive/download/) | Sim |

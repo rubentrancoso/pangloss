@@ -100,7 +100,7 @@ Everything comes turned off. You turn on only what you want and can change it la
 
 | Feature | What it does | What you need to do | Asks for permission in the chat? |
 |---|---|---|---|
-| Internet search | Searches DuckDuckGo and reads the pages | Nothing | No |
+| Internet search | Searches several public engines (Yahoo, Yandex, DuckDuckGo and others) and reads the pages | Nothing | No |
 | Browser | Opens and clicks on websites in a separate window, without your accounts | Nothing (uses your Chrome or Edge) | No |
 | Files | Reads, creates, changes and deletes files in any folder you can access | Nothing | Yes |
 | Google Drive | Works in your Google Drive folder | Have [Google Drive for desktop](https://www.google.com/drive/download/) | Yes |
