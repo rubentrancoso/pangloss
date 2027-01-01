@@ -4,6 +4,11 @@
 
 ## English
 
+### 0.3.21
+
+- **Deep research is now marked as experimental.** In the **+** menu, an information icon next to it shows a note when you hover over it: it can take a long time, and it works better on computers with a stronger graphics card.
+- **The model stays in memory for 1 hour after the last use, instead of 5 minutes.** After a short break, the answer starts without loading the model again. During that hour, the memory it uses stays occupied.
+
 ### 0.3.20
 
 - **You can now see when Deep research is on.** A blue badge with its name appears in the message box while the switch is on; click it to open the menu and turn it off. The answer also shows a line saying it was made with Deep research.
@@ -142,6 +147,11 @@
 
 ## Português
 
+### 0.3.21
+
+- **A Pesquisa aprofundada agora está marcada como experimental.** No menu **+**, um ícone de informação ao lado dela mostra um aviso ao passar o mouse: pode demorar muito e funciona melhor em máquinas com placa de vídeo mais forte.
+- **O modelo fica 1 hora na memória depois do último uso, em vez de 5 minutos.** Depois de uma pausa curta, a resposta começa sem carregar o modelo de novo. Durante essa hora, a memória que ele usa continua ocupada.
+
 ### 0.3.20
 
 - **Agora dá para ver quando a Pesquisa aprofundada está ligada.** Um selo azul com o nome dela aparece na caixa de texto enquanto a chave estiver ligada; clique nele para abrir o menu e desligar. A resposta também mostra uma linha avisando que foi feita com a Pesquisa aprofundada.
@@ -279,6 +289,11 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.21
+
+- **Die Gründliche Recherche ist jetzt als experimentell gekennzeichnet.** Im Menü **+** zeigt ein Infosymbol daneben einen Hinweis, wenn Sie mit der Maus darüberfahren: Sie kann lange dauern und läuft besser auf Computern mit einer stärkeren Grafikkarte.
+- **Das Modell bleibt nach der letzten Nutzung 1 Stunde im Speicher statt 5 Minuten.** Nach einer kurzen Pause beginnt die Antwort, ohne das Modell neu zu laden. In dieser Stunde bleibt der genutzte Speicher belegt.
 
 ### 0.3.20
 

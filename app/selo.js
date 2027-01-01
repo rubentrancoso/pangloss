@@ -30,6 +30,18 @@
     // Com o menu aberto, vale o que ele mostra: na conversa temporária não existe rascunho.
     const noMenu = [...document.querySelectorAll('[role="menuitemcheckbox"]')].find(i => i.textContent.trim() === NOME);
     if (noMenu) { ligada = noMenu.getAttribute('aria-checked') === 'true'; vale = true; }
+    // O Open WebUI já mostra um balão ao passar o mouse nesta linha, mas nada indica isso: a bolinha é só o sinal.
+    if (noMenu && !document.getElementById('pangloss-info')) {
+      const info = document.createElement('span');
+      info.id = 'pangloss-info';
+      info.setAttribute('role', 'img');
+      info.setAttribute('aria-label', SOBRE);
+      info.style.cssText = 'flex:none;display:inline-flex;opacity:.65;cursor:help';
+      info.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.2v.1"/></svg>';
+      info.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });   // tocar na bolinha não liga a opção
+      noMenu.after(info);
+    }
     const velho = document.getElementById('pangloss-selo');
     // Com a tela dividida não dá para saber de qual lado é o rascunho: melhor não mostrar do que mostrar no lado errado.
     if (!ligada || botoes.length !== 1) { velho?.remove(); return; }

@@ -291,7 +291,8 @@ def comando(nome, c, folga=None):
         env, vale = ambiente(True), otimizar.em_vigor(c)
         env.update(OLLAMA_HOST='127.0.0.1:' + porta, OLLAMA_MODELS=str(RAIZ / 'modelos'), OLLAMA_NUM_PARALLEL='1',
                    OLLAMA_CONTEXT_LENGTH=str(vale['contexto']), OLLAMA_FLASH_ATTENTION='1', OLLAMA_KV_CACHE_TYPE='q8_0',
-                   OLLAMA_MAX_LOADED_MODELS='1', OLLAMA_NO_CLOUD='1')
+                   OLLAMA_MAX_LOADED_MODELS='1', OLLAMA_NO_CLOUD='1',
+                   OLLAMA_KEEP_ALIVE='1h')   # o normal são 5 minutos: cada pausa custava carregar tudo de novo
         env.update(otimizar.variaveis(vale, folga))
         return [PROG / 'ollama' / 'ollama.exe', 'serve'], env
     if nome == 'webui':
