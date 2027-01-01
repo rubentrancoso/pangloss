@@ -3,11 +3,12 @@
 Uso: servicos.py iniciar | parar | estado | placa | diagnostico | configurar <arquivo.json>
      servicos.py vigiar   (religa o que caiu; quem chama é o ícone perto do relógio)
      servicos.py baixar-modelo <arquivo de progresso> [modelo]
+     servicos.py baixar-voz <arquivo de progresso> <idiomas>   (reconhecimento de voz experimental)
      servicos.py otimizar [modelo] [--se-precisar]   (mede e guarda o modo mais rápido neste computador)
 Tudo escuta apenas em 127.0.0.1 e grava apenas dentro da pasta da instalação.
 Só encerra processos que ele mesmo iniciou, confirmados por número e hora de criação.
 """
-import contextlib, ctypes, errno, hashlib, http.client, json, msvcrt, os, re, secrets, shutil, socket, sqlite3, subprocess, sys, time, traceback, urllib.error, urllib.request
+import contextlib, ctypes, errno, gzip, hashlib, http.client, json, msvcrt, os, re, secrets, shutil, socket, sqlite3, subprocess, sys, time, traceback, urllib.error, urllib.request
 from ctypes import wintypes
 from pathlib import Path
 
@@ -23,8 +24,8 @@ import perfil  # noqa: E402
 from textos import LINGUAS, TEXTOS, idioma, t  # noqa: E402
 
 FUNCOES = ('busca', 'navegador', 'arquivos', 'terminal', 'gmail', 'drive')
-PORTAS = {'ollama': 28434, 'webui': 28081, 'navegador': 28082, 'windows': 28083, 'autorizador': 28085, 'gmail': 28086}
-ORDEM = ('ollama', 'autorizador', 'gmail', 'navegador', 'windows', 'webui')
+PORTAS = {'ollama': 28434, 'webui': 28081, 'navegador': 28082, 'windows': 28083, 'voz': 28084, 'autorizador': 28085, 'gmail': 28086}
+ORDEM = ('ollama', 'autorizador', 'gmail', 'navegador', 'windows', 'voz', 'webui')
 SEM_JANELA = 0x08000000
 DONO = 'pangloss'   # marca dos cadastros de modelo feitos por este programa
 
@@ -98,7 +99,7 @@ def pedir(url, dados=None, espera=3):
 
 
 def endereco(nome, porta):
-    return f'http://127.0.0.1:{porta}' + {'ollama': '/api/version', 'webui': '/health', 'autorizador': '/health'}.get(nome, '/mcp')
+    return f'http://127.0.0.1:{porta}' + {'ollama': '/api/version', 'webui': '/health', 'autorizador': '/health', 'voz': '/health'}.get(nome, '/mcp')
 
 
 def responde(nome, porta):
@@ -121,6 +122,7 @@ def config():
     c.setdefault('pasta_trabalho', str(Path.home() / 'Documents'))
     c.setdefault('pasta_drive', '')
     c.setdefault('ajudar', False)   # enviar a medição e o diagnóstico: só com a permissão da pessoa
+    c.setdefault('voz', {'ligada': False, 'linguas': []})   # reconhecimento de voz experimental
     if 'portas' not in c:
         # Se alguma porta já estiver em uso neste computador, desloca o conjunto todo.
         for salto in range(0, 1000, 100):
@@ -130,6 +132,10 @@ def config():
                 break
         else:
             raise Falha(t('servico.portas'))
+        gravar(CONFIG, c)
+    if 'voz' not in c['portas']:   # instalação anterior à 0.3.17
+        primeira = PORTAS['voz'] + c['portas']['ollama'] - PORTAS['ollama']
+        c['portas']['voz'] = next((p for p in range(primeira, primeira + 1000, 100) if porta_livre(p)), primeira)
         gravar(CONFIG, c)
     return c
 
@@ -143,7 +149,60 @@ def necessarios(c):
         ligados.add('navegador')
     if perfil.ferramentas_windows(f):
         ligados.add('windows')
+    if c['voz']['ligada']:
+        ligados.add('voz')
     return ligados
+
+
+def config_ligada():
+    """A configuração do que está de pé: se a voz experimental falhou ao ligar, a conversa segue com o reconhecimento normal."""
+    c = config()
+    if LIGADO.exists() and 'voz' not in ler(LIGADO, {}):
+        c['voz']['ligada'] = False
+    return c
+
+
+def pecas_voz(linguas):
+    """Os idiomas escolhidos e os arquivos deles, com o nome no disco. O nome leva o começo do código verificador: existe, está certo."""
+    v = ler(APP / 'voz.json')
+    usadas = [{k: l[k] for k in ('id', 'codigo', 'modelo')} for l in v['linguas'] if l['id'] in linguas]
+    nomes = v['sempre'] + (v['varias'] if len(usadas) > 1 else []) + sorted({l['modelo'] for l in usadas})
+    return usadas, {n: v['arquivos'][n] | {'nome': v['arquivos'][n]['sha256'][:8] + '-' + n} for n in nomes}
+
+
+def baixar_voz(linguas, progresso=None):
+    """Baixa só o que falta, da origem oficial e com o código conferido."""
+    usadas, arquivos = pecas_voz(linguas)
+    if not usadas:
+        raise Falha(t('voz.escolha'))
+    pasta = PROG / 'voz'
+    pasta.mkdir(parents=True, exist_ok=True)
+    faltam = [a for a in arquivos.values() if not (pasta / a['nome']).exists()]
+    total, feito = sum(a['tamanho'] for a in faltam), 0
+    for a in faltam:
+        for vez in range(4):
+            partes, veio = [], 0
+            try:
+                with urllib.request.urlopen(a['url'], timeout=60) as r:
+                    while parte := r.read(1 << 18):
+                        partes.append(parte)
+                        veio += len(parte)
+                        if progresso:
+                            with contextlib.suppress(OSError):
+                                gravar(progresso, {'feito': feito + veio, 'total': total})
+                dados = b''.join(partes)
+                if hashlib.sha256(dados).hexdigest() != a['sha256']:
+                    raise ValueError('sha256')
+                break
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                anotar(f'baixar-voz: {a["nome"]} {type(e).__name__} {e}')
+                if vez == 3:
+                    raise Falha(t('erro.internet'))
+                time.sleep(3)
+        feito += veio
+        novo = pasta / (a['nome'] + '.novo')
+        novo.write_bytes(gzip.decompress(dados) if a['url'].endswith('.gz') else dados)
+        os.replace(novo, pasta / a['nome'])
 
 
 def ambiente(fechado):
@@ -152,7 +211,7 @@ def ambiente(fechado):
     temp.mkdir(parents=True, exist_ok=True)
     # Variáveis destes programas que já existam no Windows do usuário não podem mudar a nossa instalação.
     prefixos = ('OLLAMA_', 'WEBUI_', 'HF_', 'PYTHON', 'WINDOWS_MCP', 'PLAYWRIGHT_', 'NODE_', 'UV_', 'RAG_', 'OPENAI_',
-                'DEFAULT_', 'ENABLE_', 'TRANSFORMERS_', 'TOOL_', 'DATABASE_', 'VIRTUAL_ENV', 'LLAMA_', 'GGML_', 'CUDA_VISIBLE_', 'CUDA_DEVICE_')
+                'DEFAULT_', 'ENABLE_', 'TRANSFORMERS_', 'TOOL_', 'DATABASE_', 'VIRTUAL_ENV', 'LLAMA_', 'GGML_', 'AUDIO_', 'WHISPER_', 'CUDA_VISIBLE_', 'CUDA_DEVICE_')
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(prefixos)}
     env.update(TEMP=str(temp), TMP=str(temp), PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1', NO_PROXY='127.0.0.1,localhost')
     if fechado:
@@ -214,6 +273,9 @@ def ambiente_webui(c):
         RAG_EMBEDDING_MODEL=str(PROG / 'documentos' / 'all-MiniLM-L6-v2'),
         HF_HOME=str(DADOS / 'huggingface'), HF_HUB_DISABLE_TELEMETRY='1', DO_NOT_TRACK='1',
         ANONYMIZED_TELEMETRY='false', SCARF_NO_ANALYTICS='true')
+    if c['voz']['ligada']:   # sem isto, vale o reconhecimento normal do Open WebUI (Whisper)
+        env.update(AUDIO_STT_ENGINE='openai', AUDIO_STT_OPENAI_API_BASE_URL=f'http://127.0.0.1:{p["voz"]}/v1',
+                   AUDIO_STT_OPENAI_API_KEY='local', AUDIO_STT_MODEL='tinyasr')
     return env
 
 
@@ -232,6 +294,10 @@ def comando(nome, c, folga=None):
         return [PROG / 'webui' / 'Scripts' / 'open-webui.exe', 'serve', '--host', '127.0.0.1', '--port', porta], ambiente_webui(c)
     if nome == 'autorizador':
         return [py_webui, '-I', APP / 'autorizador.py', porta, DADOS / 'openwebui' / 'webui.db'], ambiente(True)
+    if nome == 'voz':
+        usadas, arquivos = pecas_voz(c['voz']['linguas'])
+        opcoes = {'pasta': str(PROG / 'voz'), 'arquivos': {n: a['nome'] for n, a in arquivos.items()}, 'linguas': usadas}
+        return [py_webui, '-I', APP / 'voz.py', porta, PROG / 'node' / 'node.exe', APP / 'voz.cjs', json.dumps(opcoes)], ambiente(True)
     if nome == 'gmail':
         # A cifra da senha é a da conta do Windows do usuário: precisa do ambiente normal.
         return [py_webui, '-I', APP / 'gmail.py', porta, DADOS / 'gmail.bin'], ambiente(False)
@@ -258,8 +324,10 @@ def vivo(info):
 
 def ajustes(nome, c):
     """O que obriga a reiniciar: ligado com outra otimização, o motor precisa dela; e a conversa, do contexto e do rascunho dela."""
+    if nome == 'voz':
+        return sorted(a['nome'] for a in pecas_voz(c['voz']['linguas'])[1].values()) + sorted(c['voz']['linguas'])
     vale = otimizar.em_vigor(c)
-    return vale if nome == 'ollama' else [vale['contexto'], vale.get('rascunho')] if nome == 'webui' else None
+    return vale if nome == 'ollama' else [vale['contexto'], vale.get('rascunho')] + ['voz'] * c['voz']['ligada'] if nome == 'webui' else None
 
 
 def iniciar_um(nome, c, estado):
@@ -341,7 +409,17 @@ def sinal(pid):
     return 0 if ok else 1
 
 
-def iniciar(c, estado):
+def iniciar(c, estado, exigir_voz=False):
+    if c['voz']['ligada']:
+        try:
+            baixar_voz(c['voz']['linguas'])   # uma versão nova do Pangloss pode trazer outra versão dos modelos
+            iniciar_um('voz', c, estado)
+        except (Falha, OSError) as e:
+            if exigir_voz:
+                raise
+            # É experimental: com defeito, a conversa abre assim mesmo, com o reconhecimento normal.
+            anotar(f'voz: {type(e).__name__} {e}')
+            c = {**c, 'voz': {**c['voz'], 'ligada': False}}
     precisa = necessarios(c)
     for nome in reversed(ORDEM):
         if nome not in precisa:
@@ -355,7 +433,7 @@ def iniciar(c, estado):
 
 def vigiar():
     """Religa só o que caiu. Não faz nada se o usuário desligou ou se outra tarefa está em andamento."""
-    c = config()
+    c = config_ligada()
 
     def caidos():
         return [n for n in ORDEM if n in necessarios(c) and not responde(n, c['portas'][n])]
@@ -369,7 +447,7 @@ def vigiar():
     with trava(1):
         if not LIGADO.exists():
             return 0
-        c, estado = config(), ler(ESTADO, {})
+        c, estado = config_ligada(), ler(ESTADO, {})
         for nome in caidos():
             with contextlib.suppress(OSError):   # o registro da queda, que o novo início apagaria
                 shutil.copyfile(REGISTRO / (nome + '.log'), REGISTRO / (nome + '-caiu.log'))
@@ -592,6 +670,7 @@ def diagnostico(medir=True):
         + f', {disco.free // 2**30} GB free',
         'Parts: ' + ', '.join(n + (' ok' if de_pe[n] else ' DOWN') for n in precisa),
         'Features: ' + (', '.join(f for f in FUNCOES if c['funcoes'][f]) or 'none'),
+        'Voice: ' + ('TinyASR (experimental), ' + ' '.join(c['voz']['linguas']) if c['voz']['ligada'] else 'Whisper'),
         f'Model: {c["modelo"]}, context {otimizar.em_vigor(c)["contexto"]}',
         'Engine sees: ' + ('; '.join(f'{p["nome"]} ({p["tipo"]}, {p["total"]}, {p["livre"]} free)' for p in placas()) or 'no graphics card')]
     o = c.get('otimizado', {}).get(c['modelo'])
@@ -637,7 +716,7 @@ def diagnostico(medir=True):
         bloco('webui', final('webui.log', 8, erro))
     for n in ('ollama', 'webui', 'autorizador'):
         bloco(n + ' crashed before', final(n + '-caiu.log', 5, erro, 'server config'))
-    for n in ('navegador', 'windows', 'gmail'):
+    for n in ('navegador', 'windows', 'gmail', 'voz'):
         bloco(n, [re.match(so_tipo, x)[0] for a in (n + '-caiu.log', n + '.log') for x in final(a, 2, so_tipo)])
     bloco('installation', final('instalacao.log', 8))
     return limpar('\n'.join(linhas), c)
@@ -707,6 +786,11 @@ def configurar(mudancas, estado):
     for campo in ('modelo', 'contexto', 'pasta_trabalho', 'pasta_drive', 'navegador', 'navegador_oculto'):
         if campo in mudancas:
             c[campo] = mudancas[campo]
+    if 'voz' in mudancas:
+        conhecidas = [l['id'] for l in ler(APP / 'voz.json')['linguas']]
+        c['voz'] = {'ligada': bool(mudancas['voz'].get('ligada')), 'linguas': [l for l in conhecidas if l in mudancas['voz'].get('linguas', [])]}
+        if c['voz']['ligada'] and not c['voz']['linguas']:
+            raise Falha(t('voz.escolha'))
     escolheu = c.get('escolhido')
     if c['funcoes']['drive'] and not Path(c['pasta_drive'] or '?').is_dir():
         raise Falha(t('servico.pasta_drive'))
@@ -721,7 +805,7 @@ def configurar(mudancas, estado):
         try:
             for nome in depende:
                 parar_um(nome, estado)
-            iniciar(c, estado)
+            iniciar(c, estado, exigir_voz=c['voz'] != voltar['voz'])
         except Falha as e:
             # Uma função com defeito não pode deixar a pessoa sem a conversa.
             gravar(CONFIG, voltar)
@@ -808,7 +892,7 @@ def main(args):
         return sinal(int(args[1]))
     if acao == 'estado':
         c, estado = config(), ler(ESTADO, {})
-        print(json.dumps({'config': c, 'necessarios': sorted(necessarios(c)),
+        print(json.dumps({'config': c, 'necessarios': sorted(necessarios(c) - {'voz'}),
                           'servicos': {n: vivo(estado.get(n)) and responde(n, c['portas'][n]) for n in ORDEM},
                           'placa': frase_placa(c), 'velocidade': otimizar.frase(c)}))
         return 0
@@ -834,6 +918,8 @@ def main(args):
         elif acao == 'baixar-modelo':
             c = config()
             baixar_modelo(c, estado, Path(args[1]), args[2] if len(args) > 2 else c['modelo'])
+        elif acao == 'baixar-voz':
+            baixar_voz(args[2:], Path(args[1]))
         elif acao == 'otimizar':
             c = config()
             modelo = next((a for a in args[1:] if not a.startswith('--')), c['modelo'])

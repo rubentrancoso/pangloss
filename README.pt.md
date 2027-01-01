@@ -115,6 +115,12 @@ A autorização é pedida na primeira vez de cada conversa e vale até o fim del
 - O modelo roda no seu computador, e as conversas ficam nele. **Busca**, **Navegador**, **Gmail** e **Google Drive** usam a internet; o que você pesquisar, abrir, enviar ou gravar por eles sai do computador.
 - Documentos, planilhas e apresentações criados no próprio Google são só atalhos na pasta do Drive, e a IA não consegue ler. PDF, Word, Excel e texto funcionam.
 
+### Voz (experimental)
+
+Falar em vez de digitar já funciona: o microfone da conversa usa o Whisper, que atende muitas línguas. A aba **Voz (experimental)** da janela de controle oferece outra opção, o [TinyASR](https://github.com/dkaraush/tinyasr), o reconhecimento feito para o Telegram. Você marca as línguas que fala e só elas são baixadas.
+
+É experimental porque não reconhece todas as línguas (são 48 para escolher) e ainda foi pouco testado no Pangloss. Fale uma língua por gravação: dá para marcar várias e trocar de uma gravação para outra, mas, se você trocar no meio, uma parte some ou sai errada. Vem desligado. Desligou, volta o reconhecimento normal. Nos dois casos, sua voz não sai do computador.
+
 ## Atualizar
 
 O ícone ao lado do relógio pergunta ao GitHub se saiu uma versão nova: quando inicia, quando você abre a conversa ou o menu dele, quando o computador acorda e a cada 5 minutos. O menu mostra quando foi a última vez e quantos minutos faltam para a próxima. Para perguntar na hora, use **Verificar atualizações** no menu dele. Nenhum dado seu vai junto. Quando houver, ele avisa: aceite, e o Pangloss baixa, confere o arquivo e se atualiza. Antes de começar, você pode trocar de modelo, vendo a velocidade esperada de cada um no seu computador. Conversas e configurações ficam como estão, e nenhum modelo é apagado. Se a conversa estiver aberta, a janela dela fecha e abre de novo no final. Se algo der errado no meio, a versão anterior volta.

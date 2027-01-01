@@ -12,8 +12,9 @@ Pangloss does not include the programs below. The installer downloads them from 
 | [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) 0.9.1 | Files, Google Drive folder, terminal and Windows control | MIT |
 | [uv](https://github.com/astral-sh/uv) 0.14.0 | Installs Python and its packages | Apache 2.0 or MIT |
 | [Python](https://www.python.org/), in the [python-build-standalone](https://github.com/astral-sh/python-build-standalone) builds | Runs Open WebUI and Windows-MCP | [PSF License](https://docs.python.org/3/license.html), plus the licenses of the libraries it includes |
-| [Node.js](https://github.com/nodejs/node) 26.15.1 | Runs Playwright MCP | [MIT, plus the licenses of the libraries it includes](https://github.com/nodejs/node/blob/main/LICENSE) |
+| [Node.js](https://github.com/nodejs/node) 26.15.1 | Runs Playwright MCP and TinyASR | [MIT, plus the licenses of the libraries it includes](https://github.com/nodejs/node/blob/main/LICENSE) |
 | [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | Search inside documents | Apache 2.0 |
+| [TinyASR](https://github.com/dkaraush/tinyasr) | Speech recognition, optional and experimental. Downloaded only when turned on | [Apache 2.0](https://github.com/dkaraush/tinyasr/blob/main/LICENSE) |
 
 The Python packages they need are listed, with exact versions, in `app/requisitos-webui.txt` and `app/requisitos-windows.txt`. The Node.js packages are in `app/navegador/package-lock.json`.
 

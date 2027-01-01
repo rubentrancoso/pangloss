@@ -115,6 +115,12 @@ Permission is asked the first time in each chat and lasts until the end of that 
 - The model runs on your computer, and your chats stay there. **Search**, **Browser**, **Gmail** and **Google Drive** use the internet, so what you search, open, send or save there leaves your computer.
 - Google Docs, Sheets and Slides files are only shortcuts in the Drive folder, and the AI cannot read them. PDF, Word, Excel and text files work.
 
+### Voice (experimental)
+
+You can already speak instead of typing: the microphone in the chat uses Whisper, which covers many languages. The **Voice (experimental)** tab of the control window offers another option, [TinyASR](https://github.com/dkaraush/tinyasr), the recognition made for Telegram. You tick the languages you speak and only those are downloaded.
+
+It is experimental because it does not recognize every language (48 to choose from) and has had little testing in Pangloss. Speak one language per recording: you can tick several and switch from one recording to the next, but if you switch midway, part of it is lost or comes out wrong. It comes turned off. Turn it off again and the normal recognition is back. Either way, your voice does not leave the computer.
+
 ## Updating
 
 The icon next to the clock asks GitHub whether a new version is out: when it starts, when you open the chat or its menu, when the computer wakes up and every 5 minutes. The menu shows when it last asked and how many minutes are left until the next time. To ask right away, use **Check for updates** in its menu. None of your data goes with the question. When there is one, it tells you: accept, and Pangloss downloads it, checks the file and updates itself. Before it starts, you can switch models, seeing how fast each one should be on your computer. Chats and settings stay as they are, and no model is deleted. If the chat is open, its window closes and opens again at the end. If something goes wrong halfway, the previous version comes back.

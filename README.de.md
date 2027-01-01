@@ -115,6 +115,12 @@ Die Erlaubnis wird in jedem Chat beim ersten Mal abgefragt und gilt bis zu desse
 - Das Modell läuft auf Ihrem Computer, und Ihre Chats bleiben dort. **Internetsuche**, **Browser**, **Gmail** und **Google Drive** nutzen das Internet; was Sie darüber suchen, öffnen, senden oder speichern, verlässt Ihren Computer.
 - Google-Dokumente, -Tabellen und -Präsentationen sind im Drive-Ordner nur Verknüpfungen, die die KI nicht lesen kann. PDF-, Word-, Excel- und Textdateien funktionieren.
 
+### Sprache (experimentell)
+
+Sprechen statt tippen geht bereits: Das Mikrofon im Chat verwendet Whisper, das viele Sprachen abdeckt. Der Tab **Sprache (experimentell)** im Bedienfeld bietet eine weitere Möglichkeit, [TinyASR](https://github.com/dkaraush/tinyasr), die für Telegram entwickelte Erkennung. Sie kreuzen Ihre Sprachen an, und nur diese werden heruntergeladen.
+
+Experimentell ist sie, weil sie nicht alle Sprachen erkennt (48 stehen zur Auswahl) und in Pangloss noch wenig getestet ist. Sprechen Sie pro Aufnahme eine Sprache: Sie können mehrere ankreuzen und zwischen zwei Aufnahmen wechseln; wechseln Sie mittendrin, geht ein Teil verloren oder wird falsch erkannt. Sie ist zunächst ausgeschaltet. Nach dem Ausschalten gilt wieder die normale Erkennung. In beiden Fällen verlässt Ihre Stimme den Computer nicht.
+
 ## Aktualisieren
 
 Das Symbol neben der Uhr fragt bei GitHub nach, ob es eine neue Version gibt: beim Start, beim Öffnen des Chats oder seines Menüs, wenn der Computer aufwacht und alle 5 Minuten. Das Menü zeigt, wann zuletzt gefragt wurde und in wie vielen Minuten es wieder so weit ist. Sofort fragen Sie über **Nach Updates suchen** in seinem Menü. Ihre Daten werden dabei nicht übertragen. Gibt es eine, meldet es sich: Stimmen Sie zu, dann lädt Pangloss sie herunter, prüft die Datei und aktualisiert sich. Vor dem Start können Sie das Modell wechseln und sehen, wie schnell jedes auf Ihrem Computer voraussichtlich läuft. Gespräche und Einstellungen bleiben, wie sie sind, und kein Modell wird gelöscht. Ist der Chat offen, schließt sich sein Fenster und öffnet sich am Ende wieder. Geht unterwegs etwas schief, kommt die vorherige Version zurück.

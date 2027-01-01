@@ -23,45 +23,66 @@ $script:primeira = -not (Read-Json (Join-Path $dados 'config.json')).escolhido
 
 $funcoes = 'busca', 'navegador', 'arquivos', 'drive', 'gmail', 'terminal'
 
-$j = New-Object Windows.Forms.Form -Property @{ Text = $NomeProduto; ClientSize = '540,658'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
-function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $j.Controls.Add($o); $o }
+$j = New-Object Windows.Forms.Form -Property @{ Text = $NomeProduto; ClientSize = '540,670'; StartPosition = 'CenterScreen'; FormBorderStyle = 'FixedSingle'; MaximizeBox = $false; Font = (New-Object Drawing.Font 'Segoe UI', 10); BackColor = 'White'; Icon = (Get-Icone) }
+function Add-Peca($Tipo, $Propriedades) { $o = New-Object "Windows.Forms.$Tipo" -Property $Propriedades; $lugar.Controls.Add($o); $o }
+$lugar = $j
 $estado = Add-Peca Label @{ Text = (T 'painel.conferindo'); Location = '20,18'; Size = '500,28'; Font = (New-Object Drawing.Font 'Segoe UI Semibold', 13) }
 $conversar = Add-Peca Button @{ Text = (T 'painel.abrir'); Location = '20,52'; Size = '240,40' }
 $parar = Add-Peca Button @{ Text = (T 'botao.desligar'); Location = '270,52'; Size = '120,40' }
 $explica = Add-Peca Label @{ Text = (T 'painel.explica'); Location = '20,48'; Size = '500,54'; ForeColor = 'DimGray' }
-[void](Add-Peca Label @{ Text = (T 'painel.pode_usar'); Location = '20,104'; Size = '500,24' })
+# O que já existia fica na primeira aba; o que é experimental, separado, na segunda.
+$abas = Add-Peca TabControl @{ Location = '8,102'; Size = '524,488' }
+$abaUso = New-Object Windows.Forms.TabPage -Property @{ Text = (T 'painel.aba_uso'); BackColor = 'White' }
+$abaVoz = New-Object Windows.Forms.TabPage -Property @{ Text = (T 'painel.aba_voz'); BackColor = 'White' }
+$abas.TabPages.AddRange(@($abaUso, $abaVoz))
+$lugar = $abaUso
 $caixas = @{}
-$y = 130
+$y = 4
 foreach ($f in $funcoes) {
-    $caixas[$f] = Add-Peca CheckBox @{ Text = (T "funcao.$f"); Location = "24,$y"; Size = '360,24' }
-    [void](Add-Peca Label @{ Text = (T "funcao.$f.sobre"); Location = "42,$($y + 22)"; Size = '490,16'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) })
+    $caixas[$f] = Add-Peca CheckBox @{ Text = (T "funcao.$f"); Location = "12,$y"; Size = '360,24' }
+    [void](Add-Peca Label @{ Text = (T "funcao.$f.sobre"); Location = "30,$($y + 22)"; Size = '490,16'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) })
     $y += 40
 }
-$senha = Add-Peca Button @{ Text = (T 'painel.senha'); Location = "390,$(130 + 4 * 40 - 2)"; Size = '130,24' }
+$senha = Add-Peca Button @{ Text = (T 'painel.senha'); Location = "378,162"; Size = '130,24' }
 $miuda = New-Object Drawing.Font 'Segoe UI', 9
-$memoria = Add-Peca ComboBox @{ Location = '20,374'; Size = '150,26'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14; Font = $miuda }
-$video = Add-Peca ComboBox @{ Location = '174,374'; Size = '142,26'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14; Font = $miuda }
-$onde = Add-Peca ComboBox @{ Location = '320,374'; Size = '118,26'; DropDownStyle = 'DropDownList'; Font = $miuda }
-$livres = Add-Peca CheckBox @{ Location = '442,373'; Size = '78,25'; Font = $miuda }
+$memoria = Add-Peca ComboBox @{ Location = '8,248'; Size = '150,26'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14; Font = $miuda }
+$video = Add-Peca ComboBox @{ Location = '162,248'; Size = '142,26'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 14; Font = $miuda }
+$onde = Add-Peca ComboBox @{ Location = '308,248'; Size = '118,26'; DropDownStyle = 'DropDownList'; Font = $miuda }
+$livres = Add-Peca CheckBox @{ Location = '430,247'; Size = '78,25'; Font = $miuda }
 $dica = New-Object Windows.Forms.ToolTip
 New-BotaoLivres $livres $dica
 Show-Filtros $memoria $video $onde $maquina $dica
 $filtrar = { if ($modeloAtual) { Show-Modelos $vistos[$combo.SelectedIndex].id } }
 foreach ($p in $memoria, $video, $onde) { $p.Add_SelectionChangeCommitted($filtrar) }
 $livres.Add_CheckedChanged($filtrar)
-[void](Add-Peca Label @{ Text = (T 'painel.modelo'); Location = '20,410'; Size = '64,24' })
-$combo = Add-Peca ComboBox @{ Location = '88,406'; Size = '432,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 20 }
+[void](Add-Peca Label @{ Text = (T 'painel.modelo'); Location = '8,284'; Size = '64,24' })
+$combo = Add-Peca ComboBox @{ Location = '76,280'; Size = '432,28'; DropDownStyle = 'DropDownList'; MaxDropDownItems = 20 }
 # O que o modelo escolhido oferece e o que ele custa neste computador.
-$vale = Add-Peca Label @{ Location = '20,440'; Size = '500,22'; AutoEllipsis = $true }
-$custa = Add-Peca Label @{ Location = '20,461'; Size = '500,49'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
-$placa = Add-Peca Label @{ Location = '20,510'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
-$ritmo = Add-Peca Label @{ Location = '20,530'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = $placa.Font }
-$ajudar = Add-Peca CheckBox @{ Text = (T 'ajudar.caixa'); Location = '24,554'; Size = '366,24' }
-$oque = Add-Peca LinkLabel @{ Text = (T 'ajudar.link'); Location = '390,555'; Size = '130,22'; TextAlign = 'MiddleRight' }
+$vale = Add-Peca Label @{ Location = '8,314'; Size = '500,22'; AutoEllipsis = $true }
+$custa = Add-Peca Label @{ Location = '8,335'; Size = '500,49'; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
+$placa = Add-Peca Label @{ Location = '8,384'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = (New-Object Drawing.Font 'Segoe UI', 8.5) }
+$ritmo = Add-Peca Label @{ Location = '8,404'; Size = '500,20'; AutoEllipsis = $true; ForeColor = 'DimGray'; Font = $placa.Font }
+$ajudar = Add-Peca CheckBox @{ Text = (T 'ajudar.caixa'); Location = '12,428'; Size = '366,24' }
+$oque = Add-Peca LinkLabel @{ Text = (T 'ajudar.link'); Location = '378,429'; Size = '130,22'; TextAlign = 'MiddleRight' }
 $oque.Add_LinkClicked({ Show-Ajudar $j })
-$aplicar = Add-Peca Button @{ Text = (T 'painel.salvar'); Location = '20,584'; Size = '240,34' }
-$fala = Add-Peca Label @{ Location = '20,622'; Size = '500,34'; ForeColor = 'DimGray' }
-$tirar = Add-Peca LinkLabel @{ Text = (T 'janela.desinstalar'); Location = '370,590'; Size = '150,24'; TextAlign = 'MiddleRight' }
+$lugar = $abaVoz
+$voz = Read-Json (Join-Path $PSScriptRoot 'voz.json')
+$quadro = Add-Peca Panel @{ Location = '8,8'; Size = '500,172'; BackColor = 'LemonChiffon'; BorderStyle = 'FixedSingle' }
+$lugar = $quadro
+[void](Add-Peca Label @{ Text = [char]0x26A0 + ' ' + (T 'voz.titulo'); Location = '8,6'; Size = '480,24'; ForeColor = 'SaddleBrown'; Font = (New-Object Drawing.Font 'Segoe UI Semibold', 11) })
+[void](Add-Peca Label @{ Text = (T 'voz.aviso'); Location = '8,32'; Size = '482,136'; Font = $miuda })
+$lugar = $abaVoz
+$vozLigada = Add-Peca CheckBox @{ Text = (T 'voz.ligar'); Location = '12,190'; Size = '490,24' }
+$vozFrase = Add-Peca Label @{ Text = (T 'voz.linguas'); Location = '8,220'; Size = '500,22' }
+$vozLinguas = Add-Peca CheckedListBox @{ Location = '12,244'; Size = '492,152'; CheckOnClick = $true; MultiColumn = $true; ColumnWidth = 163; IntegralHeight = $false }
+foreach ($l in $voz.linguas) { [void]$vozLinguas.Items.Add($l.nome) }
+$vozTamanho = Add-Peca Label @{ Location = '8,402'; Size = '500,20'; ForeColor = 'DimGray'; Font = $placa.Font }
+$vozPagina = Add-Peca LinkLabel @{ Text = (T 'voz.pagina'); Location = '8,426'; Size = '300,22' }
+$vozPagina.Add_LinkClicked({ Start-Process $voz.pagina })
+$lugar = $j
+$aplicar = Add-Peca Button @{ Text = (T 'painel.salvar'); Location = '20,596'; Size = '240,34' }
+$fala = Add-Peca Label @{ Location = '20,634'; Size = '500,34'; ForeColor = 'DimGray' }
+$tirar = Add-Peca LinkLabel @{ Text = (T 'janela.desinstalar'); Location = '370,602'; Size = '150,24'; TextAlign = 'MiddleRight' }
 
 function Show-Momento {
     # Na primeira vez não há como abrir a conversa sem antes salvar as funções.
@@ -72,7 +93,16 @@ function Show-Momento {
 }
 Show-Momento
 
-function Set-Livre([bool]$Sim) { foreach ($c in @($conversar, $parar, $aplicar, $memoria, $video, $onde, $livres, $combo, $senha, $tirar, $ajudar) + $caixas.Values) { $c.Enabled = $Sim } }
+function Set-Livre([bool]$Sim) { foreach ($c in @($conversar, $parar, $aplicar, $memoria, $video, $onde, $livres, $combo, $senha, $tirar, $ajudar, $vozLigada) + $caixas.Values) { $c.Enabled = $Sim }; Show-Voz $Sim }
+function Get-LinguasVoz { @($vozLinguas.CheckedIndices | ForEach-Object { $voz.linguas[$_] }) }
+function Show-Voz([bool]$Livre) {
+    $vozFrase.Enabled = $vozLinguas.Enabled = $Livre -and $vozLigada.Checked
+    $l = @(Get-LinguasVoz)
+    $nomes = @($voz.sempre) + $(if ($l.Count -gt 1) { $voz.varias }) + @($l.modelo | Sort-Object -Unique) | Where-Object { $_ }
+    $falta = 0
+    foreach ($n in $nomes) { $a = $voz.arquivos.$n; if (-not (Test-Path -LiteralPath (Join-Path $Raiz "programas\voz\$($a.sha256.Substring(0, 8))-$n"))) { $falta += $a.tamanho } }
+    $vozTamanho.Text = $(if (-not $vozLigada.Checked -or -not $l.Count) { '' } elseif ($falta) { T 'voz.a_baixar' ([math]::Ceiling($falta / 1MB)) } else { T 'voz.ja_baixado' })
+}
 function Start-Tarefa([string[]]$Lista, [string]$Texto, [scriptblock]$Depois) {
     Set-Livre $false
     $fala.Text = $Texto
@@ -83,6 +113,11 @@ function Start-Tarefa([string[]]$Lista, [string]$Texto, [scriptblock]$Depois) {
 function Show-Config($c) {
     foreach ($f in $funcoes) { $caixas[$f].Checked = [bool]$c.funcoes.$f }
     $ajudar.Checked = [bool]$c.ajudar
+    $vozLigada.Checked = [bool]$c.voz.ligada
+    # Quem ainda não escolheu encontra marcada a língua do Pangloss.
+    $marcar = @($c.voz.linguas | Where-Object { $_ }); if (-not $marcar) { $marcar = @($Idioma) }
+    for ($i = 0; $i -lt $voz.linguas.Count; $i++) { $vozLinguas.SetItemChecked($i, $marcar -contains $voz.linguas[$i].id) }
+    Show-Voz $true
     # Refeito a cada vez: uma medição nova muda as velocidades e a recomendação.
     $script:modeloAtual = $c.modelo
     $script:modelos = @(Add-ModeloAtual $modelos $c.modelo)
@@ -159,10 +194,10 @@ function Set-Gmail {
 $relogio = New-Object Windows.Forms.Timer -Property @{ Interval = 250 }
 $relogio.Add_Tick({
     if (-not $script:tarefa.HasExited) {
-        if ($script:baixando) { $m = Read-Json $andamento; if ($m) { $fala.Text = T 'painel.baixando' ([math]::Round($m.feito / 1MB)) ([math]::Round($m.total / 1MB)) } }
+        if ($script:baixando) { $m = Read-Json $andamento; if ($m) { $fala.Text = T $script:baixando ([math]::Round($m.feito / 1MB)) ([math]::Round($m.total / 1MB)) } }
         return
     }
-    $relogio.Stop(); $script:baixando = $false
+    $relogio.Stop(); $script:baixando = ''
     $p = $script:tarefa; $d = $script:depois
     Set-Livre $true; $fala.Text = ''
     if ($p.ExitCode) {
@@ -184,6 +219,9 @@ $vista.Add_Tick({
 })
 $vista.Start()
 $combo.Add_SelectedIndexChanged({ Show-Modelo })
+$vozLigada.Add_CheckedChanged({ Show-Voz $vozLigada.Enabled })
+# O aviso chega antes de a marca mudar; por isso a conta fica para logo depois. Vale para o mouse e para o teclado.
+$vozLinguas.Add_ItemCheck({ if ($j.IsHandleCreated) { [void]$j.BeginInvoke([Action]{ Show-Voz $vozLigada.Enabled }) } })
 $conversar.Add_Click({ Open-Tudo })
 $parar.Add_Click({ Start-Tarefa @('parar') (T 'painel.desligando') { Update-Estado } })
 $senha.Add_Click({ Set-Livre $false; [void](Set-Gmail); Set-Livre $true })
@@ -205,21 +243,29 @@ $caixas.drive.Add_Click({
     }
     $caixas.drive.Checked = $false
 })
+function Save-Modelo {
+    if ($script:modeloNovo -eq $modeloAtual) { Save-Escolhas; return }
+    Remove-Item -LiteralPath $andamento -ErrorAction SilentlyContinue
+    Start-Tarefa @('baixar-modelo', $andamento, $script:modeloNovo) (T 'painel.preparando') {
+        Start-Tarefa @('otimizar', $script:modeloNovo, '--se-precisar') (T 'painel.otimizando') { Save-Escolhas }
+    }
+    $script:baixando = 'painel.baixando'
+}
 $aplicar.Add_Click({
-    $novo = @{ funcoes = @{}; modelo = $vistos[$combo.SelectedIndex].id; ajudar = $ajudar.Checked }
+    $linguas = @((Get-LinguasVoz) | ForEach-Object { $_.id })
+    if ($vozLigada.Checked -and -not $linguas) { $abas.SelectedTab = $abaVoz; [void](Show-Caixa (T 'voz.escolha') -Dono $j -Aviso); return }
+    $novo = @{ funcoes = @{}; modelo = $vistos[$combo.SelectedIndex].id; ajudar = $ajudar.Checked; voz = @{ ligada = $vozLigada.Checked; linguas = $linguas } }
     foreach ($f in $funcoes) { $novo.funcoes[$f] = $caixas[$f].Checked }
     if ($script:pastaDrive) { $novo.pasta_drive = $script:pastaDrive }
     $script:arquivoNovo = Join-Path $dados 'mudancas.json'
     Write-Json $script:arquivoNovo $novo
     $atual = Read-Json (Join-Path $dados 'config.json')
     $script:permitiu = $novo.ajudar -and -not $atual.ajudar
-    if ($novo.modelo -ne $atual.modelo) {
-        Remove-Item -LiteralPath $andamento -ErrorAction SilentlyContinue
-        Start-Tarefa @('baixar-modelo', $andamento, $novo.modelo) (T 'painel.preparando') {
-            Start-Tarefa @('otimizar', $vistos[$combo.SelectedIndex].id, '--se-precisar') (T 'painel.otimizando') { Save-Escolhas }
-        }
-        $script:baixando = $true
-    } else { Save-Escolhas }
+    $script:modeloNovo = $novo.modelo
+    if (-not $vozLigada.Checked) { Save-Modelo; return }
+    Remove-Item -LiteralPath $andamento -ErrorAction SilentlyContinue
+    Start-Tarefa (@('baixar-voz', $andamento) + $linguas) (T 'voz.preparando') { Save-Modelo }
+    $script:baixando = 'voz.baixando'
 })
 $tirar.Add_LinkClicked({
     Start-Process $PowerShellExe "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $PSScriptRoot 'desinstalar.ps1')`"" -WorkingDirectory $env:SystemRoot -WindowStyle Hidden

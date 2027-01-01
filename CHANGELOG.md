@@ -4,6 +4,10 @@
 
 ## English
 
+### 0.3.17
+
+- **Experimental: choose the voice recognition by language.** A new tab, Voice (experimental), turns on TinyASR, the recognition made for Telegram, and downloads only the languages you tick. Speak one language per recording. It does not cover every language, so it comes turned off, and the normal recognition stays the default. Your voice does not leave the computer.
+
 ### 0.3.16
 
 - **A clear message when the folder is on a disk that does not exist.** Before, choosing such a folder and clicking Install opened a technical error window. Now the installer asks for a folder on a disk of this computer.
@@ -126,6 +130,10 @@
 
 ## Português
 
+### 0.3.17
+
+- **Experimental: escolher o reconhecimento de voz por língua.** Uma aba nova, Voz (experimental), liga o TinyASR, o reconhecimento feito para o Telegram, e baixa só as línguas que você marcar. Fale uma língua por gravação. Ele não atende todas as línguas; por isso vem desligado, e o reconhecimento normal continua sendo o padrão. Sua voz não sai do computador.
+
 ### 0.3.16
 
 - **Mensagem clara quando a pasta fica em um disco que não existe.** Antes, escolher uma pasta assim e clicar em Instalar abria uma janela de erro técnica. Agora o instalador pede uma pasta em um disco deste computador.
@@ -247,6 +255,10 @@
 - Primeira versão.
 
 ## Deutsch
+
+### 0.3.17
+
+- **Experimentell: Spracherkennung nach Sprache wählen.** Ein neuer Tab, Sprache (experimentell), schaltet TinyASR ein, die für Telegram entwickelte Erkennung, und lädt nur die angekreuzten Sprachen herunter. Sprechen Sie pro Aufnahme eine Sprache. Sie deckt nicht alle Sprachen ab und ist deshalb ausgeschaltet; die normale Erkennung bleibt der Standard. Ihre Stimme verlässt den Computer nicht.
 
 ### 0.3.16
 
